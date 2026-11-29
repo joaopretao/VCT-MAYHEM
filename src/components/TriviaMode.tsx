@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion } from 'motion/react';
 import {
   Search,
   Check,
@@ -528,8 +529,39 @@ export const TriviaMode: React.FC = () => {
   const mysteryAgentPortrait = intel.agent ? AGENT_FULL_PORTRAITS[intel.agent] : null;
   const targetPhotoUrl = targetPlayer ? getPlayerPhotoUrl(targetPlayer.ign) : null;
 
+  const getHudTileVisual = (tone: 'correct' | 'partial' | 'wrong') => {
+    if (tone === 'correct') {
+      return {
+        borderCls: 'border-emerald-400/55',
+        barColor: '#10b981',
+        textCls: 'text-white',
+        subTextCls: 'text-emerald-300',
+        bgGradient:
+          'linear-gradient(180deg, rgba(8,14,22,0.92) 0%, rgba(10,36,28,0.82) 60%, rgba(16,185,129,0.28) 100%)',
+      };
+    }
+    if (tone === 'partial') {
+      return {
+        borderCls: 'border-[#e2b714]/55',
+        barColor: '#e2b714',
+        textCls: 'text-white',
+        subTextCls: 'text-[#fde047]',
+        bgGradient:
+          'linear-gradient(180deg, rgba(10,13,20,0.92) 0%, rgba(42,32,12,0.78) 60%, rgba(226,183,20,0.26) 100%)',
+      };
+    }
+    return {
+      borderCls: 'border-rose-500/30',
+      barColor: 'rgba(255, 70, 85, 0.7)',
+      textCls: 'text-slate-200',
+      subTextCls: 'text-rose-300/90',
+      bgGradient:
+        'linear-gradient(180deg, rgba(8,12,20,0.95) 0%, rgba(22,11,17,0.84) 70%, rgba(255,70,85,0.16) 100%)',
+    };
+  };
+
   return (
-    <div className="max-w-6xl mx-auto my-1 sm:my-3 space-y-3 sm:space-y-4">
+    <div className="max-w-[1320px] mx-auto my-1 sm:my-3 space-y-3 sm:space-y-4">
       {/* Header Banner (strictly "Descubra o Player") */}
       <div className="text-center">
         <h2 className="text-3xl sm:text-4xl font-display font-bold uppercase text-white tracking-wide leading-none drop-shadow">
@@ -828,17 +860,17 @@ export const TriviaMode: React.FC = () => {
                 )}
               </div>
 
-              {/* Consolidated Live Intel Chips (auto-filled as guesses narrow down the target) */}
+              {/* Consolidated Live Intel Chips (VCT HUD dark surface + glowing bottom bar) */}
               <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5 font-mono-vct text-[11px]">
                 {/* País */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.country
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">País</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">País</span>
                   <span className="inline-flex items-center gap-1 font-bold text-white truncate max-w-full">
                     {intel.country ? (
                       <>
@@ -849,19 +881,20 @@ export const TriviaMode: React.FC = () => {
                       '?'
                     )}
                   </span>
+                  {intel.country && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-emerald-400" aria-hidden />}
                 </div>
 
                 {/* Equipe */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.team
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
                       : intel.hasSharedTeamHint
-                      ? 'bg-amber-500/15 border-amber-500/45 text-amber-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#171309]/90 border-[#e2b714]/50 text-[#fde047]'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Equipe</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Equipe</span>
                   <span className="inline-flex items-center gap-1 font-bold text-white truncate max-w-full">
                     {intel.team ? (
                       <>
@@ -869,68 +902,90 @@ export const TriviaMode: React.FC = () => {
                         <span className="truncate">{intel.team}</span>
                       </>
                     ) : intel.hasSharedTeamHint ? (
-                      <span className="text-amber-300 truncate">Ex-time</span>
+                      <span className="text-[#fde047] truncate">Ex-time</span>
                     ) : (
                       '?'
                     )}
                   </span>
+                  {(intel.team || intel.hasSharedTeamHint) && (
+                    <div
+                      className="absolute inset-x-0 bottom-0 h-[2px]"
+                      style={{ backgroundColor: intel.team ? '#10b981' : '#e2b714' }}
+                      aria-hidden
+                    />
+                  )}
                 </div>
 
                 {/* Região */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.region
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Região</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Região</span>
                   <span className="block font-bold text-white truncate">{intel.region || '?'}</span>
+                  {intel.region && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-emerald-400" aria-hidden />}
                 </div>
 
                 {/* Idade */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.ageConfirmed
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
                       : intel.ageLabel
-                      ? 'bg-amber-500/15 border-amber-500/45 text-amber-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#171309]/90 border-[#e2b714]/50 text-[#fde047]'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Idade</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Idade</span>
                   <span className="block font-bold text-white truncate">
                     {intel.ageLabel || '?'}
                   </span>
+                  {(intel.ageConfirmed || intel.ageLabel) && (
+                    <div
+                      className="absolute inset-x-0 bottom-0 h-[2px]"
+                      style={{ backgroundColor: intel.ageConfirmed ? '#10b981' : '#e2b714' }}
+                      aria-hidden
+                    />
+                  )}
                 </div>
 
                 {/* Estreia */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.debutConfirmed
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
                       : intel.debutLabel
-                      ? 'bg-amber-500/15 border-amber-500/45 text-amber-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#171309]/90 border-[#e2b714]/50 text-[#fde047]'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Estreia</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Estreia</span>
                   <span className="block font-bold text-white truncate">
                     {intel.debutLabel || '?'}
                   </span>
+                  {(intel.debutConfirmed || intel.debutLabel) && (
+                    <div
+                      className="absolute inset-x-0 bottom-0 h-[2px]"
+                      style={{ backgroundColor: intel.debutConfirmed ? '#10b981' : '#e2b714' }}
+                      aria-hidden
+                    />
+                  )}
                 </div>
 
                 {/* Títulos */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.trophiesConfirmed
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
                       : intel.trophiesLabel
-                      ? 'bg-amber-500/15 border-amber-500/45 text-amber-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#171309]/90 border-[#e2b714]/50 text-[#fde047]'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Títulos</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Títulos</span>
                   <span className="inline-flex items-center gap-1 font-bold text-white truncate">
                     {intel.trophiesLabel ? (
                       <>
@@ -941,29 +996,37 @@ export const TriviaMode: React.FC = () => {
                       '?'
                     )}
                   </span>
+                  {(intel.trophiesConfirmed || intel.trophiesLabel) && (
+                    <div
+                      className="absolute inset-x-0 bottom-0 h-[2px]"
+                      style={{ backgroundColor: intel.trophiesConfirmed ? '#10b981' : '#e2b714' }}
+                      aria-hidden
+                    />
+                  )}
                 </div>
 
                 {/* Status */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.status
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Status</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Status</span>
                   <span className="block font-bold text-white truncate">{intel.status || '?'}</span>
+                  {intel.status && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-emerald-400" aria-hidden />}
                 </div>
 
                 {/* Função */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.role
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Função</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Função</span>
                   <span className="inline-flex items-center gap-1 font-bold text-white truncate max-w-full">
                     {intel.role ? (
                       <>
@@ -974,17 +1037,18 @@ export const TriviaMode: React.FC = () => {
                       '?'
                     )}
                   </span>
+                  {intel.role && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-emerald-400" aria-hidden />}
                 </div>
 
                 {/* Agente */}
                 <div
-                  className={`px-2 py-1.5 rounded-[3px] border ${
+                  className={`relative overflow-hidden px-2 py-1.5 rounded-[3px] border ${
                     intel.agent
-                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
-                      : 'bg-[#06090f]/75 border-white/10 text-slate-400'
+                      ? 'bg-[#081512]/90 border-emerald-400/50 text-emerald-200'
+                      : 'bg-[#06090f]/80 border-white/10 text-slate-400'
                   }`}
                 >
-                  <span className="block text-[9px] uppercase opacity-75">Agente</span>
+                  <span className="block text-[9px] uppercase tracking-wider opacity-75">Agente</span>
                   <span className="inline-flex items-center gap-1 font-bold text-white truncate max-w-full">
                     {intel.agent ? (
                       <>
@@ -1002,6 +1066,7 @@ export const TriviaMode: React.FC = () => {
                       '?'
                     )}
                   </span>
+                  {intel.agent && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-emerald-400" aria-hidden />}
                 </div>
               </div>
             </div>
@@ -1151,15 +1216,15 @@ export const TriviaMode: React.FC = () => {
       )}
 
       {/* =====================================================================
-          GUESS HISTORY — DESKTOP BROADCAST TABLE (md+) + NATIVE MOBILE CARDS (< md)
+          GUESS HISTORY — VCT BROADCAST SQUARE TILES (md+) + NATIVE MOBILE CARDS (< md)
          ===================================================================== */}
       {guesses.length > 0 && (
         <>
-          {/* DESKTOP TABLE (md+) */}
+          {/* DESKTOP VCT SQUARE TILES (md+) */}
           <div className="hidden md:block overflow-x-auto">
-            <div className="min-w-[880px] bg-[#070b12]/88 border border-white/12 rounded-[4px] p-3.5">
-              {/* Table Header */}
-              <div className="grid grid-cols-10 gap-1.5 text-center text-[11px] font-mono-vct text-slate-400 font-bold uppercase tracking-wider pb-2.5 border-b border-white/[0.08]">
+            <div className="min-w-[940px] bg-[#060a12]/90 border border-white/12 rounded-[5px] p-3.5 lg:p-4">
+              {/* Column Headers */}
+              <div className="grid grid-cols-10 gap-2 lg:gap-2.5 text-center text-[11px] font-mono-vct text-slate-400 font-bold uppercase tracking-[0.12em] pb-2.5 border-b border-white/[0.08]">
                 <div>Jogador</div>
                 <div>País</div>
                 <div>Equipe</div>
@@ -1172,170 +1237,350 @@ export const TriviaMode: React.FC = () => {
                 <div>Agente</div>
               </div>
 
-              {/* Guess Rows */}
-              <div className="space-y-2 mt-2.5">
+              {/* Tall Square Rows (~2x previous height, full-bleed player photo + VCT HUD tiles) */}
+              <div className="space-y-2.5 mt-3">
                 {guesses.map((guess, idx) => {
                   const guessReg = getRegionForTeam(guess.player.team);
                   const agentIcon = AGENT_ICONS[guess.player.signatureAgent];
+                  const agentFullPortrait = AGENT_FULL_PORTRAITS[guess.player.signatureAgent];
+                  const playerPhoto = getPlayerPhotoUrl(guess.player.ign);
+                  const teamColor =
+                    getTeamLogoData(guess.player.team)?.primaryColor ||
+                    ROLE_COLORS[guess.player.primaryRole] ||
+                    '#ff4655';
+
+                  const countryTone = guess.matches.country === 'correct' ? 'correct' : 'wrong';
+                  const teamTone =
+                    guess.matches.team === 'correct'
+                      ? 'correct'
+                      : guess.matches.team === 'partial'
+                      ? 'partial'
+                      : 'wrong';
+                  const regionTone = guess.matches.region === 'correct' ? 'correct' : 'wrong';
+                  const ageTone =
+                    guess.matches.age === 'correct'
+                      ? 'correct'
+                      : guess.matches.ageClose
+                      ? 'partial'
+                      : 'wrong';
+                  const debutTone = guess.matches.debut === 'correct' ? 'correct' : 'partial';
+                  const trophiesTone = guess.matches.trophies === 'correct' ? 'correct' : 'partial';
+                  const statusTone =
+                    guess.matches.status === 'correct'
+                      ? 'correct'
+                      : guess.matches.status === 'partial'
+                      ? 'partial'
+                      : 'wrong';
+                  const roleTone = guess.matches.role === 'correct' ? 'correct' : 'wrong';
+                  const agentTone = guess.matches.agent === 'correct' ? 'correct' : 'wrong';
+
+                  const countryVis = getHudTileVisual(countryTone);
+                  const teamVis = getHudTileVisual(teamTone);
+                  const regionVis = getHudTileVisual(regionTone);
+                  const ageVis = getHudTileVisual(ageTone);
+                  const debutVis = getHudTileVisual(debutTone);
+                  const trophiesVis = getHudTileVisual(trophiesTone);
+                  const statusVis = getHudTileVisual(statusTone);
+                  const roleVis = getHudTileVisual(roleTone);
+                  const agentVis = getHudTileVisual(agentTone);
+
+                  const isNewestRow = idx === 0;
+                  const tileAnim = (colIdx: number) =>
+                    isNewestRow
+                      ? {
+                          initial: { opacity: 0, y: 8, scale: 0.96 },
+                          animate: { opacity: 1, y: 0, scale: 1 },
+                          transition: { duration: 0.2, delay: colIdx * 0.03, ease: [0.22, 1, 0.36, 1] as const },
+                        }
+                      : {};
 
                   return (
                     <div
-                      key={`${guess.player.ign}-${idx}`}
-                      className="grid grid-cols-10 gap-1.5 text-center text-xs font-mono-vct font-semibold animate-fadeIn"
+                      key={`${guess.player.ign}-${guesses.length - idx}`}
+                      className="grid grid-cols-10 gap-2 lg:gap-2.5 text-center select-none"
                     >
-                      {/* Player */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-start gap-1.5 border ${
+                      {/* 1. PLAYER — Full-Bleed Photo Square with Overlaid IGN (Grid Style) */}
+                      <motion.div
+                        {...tileAnim(0)}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border bg-[#070b12] ${
                           guess.isCorrect
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : 'bg-[#0b1019] border-white/12 text-white'
+                            ? 'border-emerald-400 shadow-[0_0_20px_-6px_rgba(16,185,129,0.65)]'
+                            : 'border-white/18'
                         }`}
                       >
-                        <PlayerAvatar player={guess.player} size="xs" />
-                        <span className="font-display text-lg leading-none uppercase tracking-wide truncate">
-                          {guess.player.ign}
-                        </span>
-                      </div>
+                        {guess.isCorrect && <div className="vct-sheen-once z-20" aria-hidden />}
+                        <div
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background: `radial-gradient(circle at 50% 25%, ${teamColor}52 0%, #070b12 88%)`,
+                          }}
+                          aria-hidden
+                        />
+                        {playerPhoto ? (
+                          <img
+                            src={playerPhoto}
+                            alt={guess.player.ign}
+                            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top"
+                          />
+                        ) : agentFullPortrait ? (
+                          <img
+                            src={agentFullPortrait}
+                            alt={guess.player.signatureAgent}
+                            referrerPolicy="no-referrer"
+                            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top opacity-85"
+                          />
+                        ) : null}
+                        <div
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, rgba(6,9,15,0.12) 0%, rgba(6,9,15,0.04) 44%, rgba(6,9,15,0.82) 78%, rgba(6,9,15,0.97) 100%)',
+                          }}
+                          aria-hidden
+                        />
+                        <div className="absolute inset-x-0 bottom-0 z-10 px-1.5 pb-1.5 pt-3 flex flex-col items-center">
+                          <span className="font-display text-lg lg:text-xl leading-none uppercase tracking-wide text-white truncate max-w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.98)]">
+                            {guess.player.ign}
+                          </span>
+                        </div>
+                        <div
+                          className="absolute inset-x-0 bottom-0 h-[3px] z-20"
+                          style={{ backgroundColor: guess.isCorrect ? '#10b981' : teamColor }}
+                          aria-hidden
+                        />
+                      </motion.div>
 
-                      {/* Country (Real SVG Flag) */}
-                      <div
+                      {/* 2. COUNTRY */}
+                      <motion.div
+                        {...tileAnim(1)}
                         title={guess.player.country}
-                        className={`p-2 rounded-[3px] flex items-center justify-center gap-1.5 border ${
-                          guess.matches.country === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                        style={{ background: countryVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1.5 ${countryVis.borderCls}`}
                       >
+                        {countryTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
+                        )}
                         {guess.player.countryCode && (
                           <CountryFlag
                             code={guess.player.countryCode}
                             country={guess.player.country}
-                            size="xs"
+                            size="md"
                           />
                         )}
-                        <span className="truncate">{guess.player.countryCode || guess.player.country}</span>
-                      </div>
+                        <span className={`font-mono-vct text-[11px] lg:text-xs font-bold leading-tight line-clamp-1 max-w-full ${countryVis.textCls}`}>
+                          {guess.player.country}
+                        </span>
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: countryVis.barColor }} aria-hidden />
+                      </motion.div>
 
-                      {/* Team (Green exact / Amber shared history / Red wrong) */}
-                      <div
+                      {/* 3. TEAM */}
+                      <motion.div
+                        {...tileAnim(2)}
                         title={
                           guess.matches.team === 'partial'
-                            ? 'Jogou em um time em comum no histórico'
+                            ? `Ex-time em comum no histórico (${guess.player.team})`
                             : guess.player.team
                         }
-                        className={`p-2 rounded-[3px] flex items-center justify-center gap-1 border ${
-                          guess.matches.team === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : guess.matches.team === 'partial'
-                            ? 'bg-amber-500/20 border-amber-500/60 text-amber-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                        style={{ background: teamVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1 ${teamVis.borderCls}`}
                       >
-                        <TeamLogo teamName={guess.player.team} size="xs" />
-                        <span className="truncate">{guess.player.team}</span>
-                      </div>
-
-                      {/* Region */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-center border ${
-                          guess.matches.region === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
-                      >
-                        <span>{guessReg}</span>
-                      </div>
-
-                      {/* Age */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-center gap-1 border ${
-                          guess.matches.age === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : guess.matches.ageClose
-                            ? 'bg-amber-500/20 border-amber-500/60 text-amber-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
-                      >
-                        <span>{guess.age}</span>
-                        {guess.matches.age === 'higher' && (
-                          <ArrowUp className={`w-3.5 h-3.5 ${guess.matches.ageClose ? 'text-amber-300' : 'text-rose-300'}`} />
+                        {teamTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
                         )}
-                        {guess.matches.age === 'lower' && (
-                          <ArrowDown className={`w-3.5 h-3.5 ${guess.matches.ageClose ? 'text-amber-300' : 'text-rose-300'}`} />
+                        <TeamLogo teamName={guess.player.team} size="md" />
+                        <span className={`font-mono-vct text-[10px] lg:text-[11px] font-bold leading-tight line-clamp-2 max-w-full ${teamVis.textCls}`}>
+                          {guess.player.team}
+                        </span>
+                        {teamTone === 'partial' && (
+                          <span className="font-mono-vct text-[9px] uppercase font-bold text-[#fde047] leading-none">
+                            Ex-time
+                          </span>
                         )}
-                      </div>
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: teamVis.barColor }} aria-hidden />
+                      </motion.div>
 
-                      {/* Tier 1 Debut Year */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-center gap-1 border ${
-                          guess.matches.debut === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : 'bg-amber-500/20 border-amber-500/60 text-amber-200'
-                        }`}
+                      {/* 4. REGION */}
+                      <motion.div
+                        {...tileAnim(3)}
+                        style={{ background: regionVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center ${regionVis.borderCls}`}
                       >
-                        <span>{guess.debutYear}</span>
-                        {guess.matches.debut === 'higher' && <ArrowUp className="w-3.5 h-3.5 text-amber-300" />}
-                        {guess.matches.debut === 'lower' && <ArrowDown className="w-3.5 h-3.5 text-amber-300" />}
-                      </div>
+                        {regionTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
+                        )}
+                        <span className={`font-display text-xl lg:text-2xl leading-none uppercase tracking-wide ${regionVis.textCls}`}>
+                          {guessReg}
+                        </span>
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: regionVis.barColor }} aria-hidden />
+                      </motion.div>
 
-                      {/* International Trophies */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-center gap-1 border ${
-                          guess.matches.trophies === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : 'bg-amber-500/20 border-amber-500/60 text-amber-200'
-                        }`}
+                      {/* 5. AGE */}
+                      <motion.div
+                        {...tileAnim(4)}
+                        style={{ background: ageVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1 ${ageVis.borderCls}`}
                       >
-                        <span>{guess.trophies}</span>
-                        {guess.matches.trophies === 'higher' && <ArrowUp className="w-3.5 h-3.5 text-amber-300" />}
-                        {guess.matches.trophies === 'lower' && <ArrowDown className="w-3.5 h-3.5 text-amber-300" />}
-                      </div>
+                        {ageTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
+                        )}
+                        <span className={`font-display text-3xl lg:text-4xl leading-none tabular-nums ${ageVis.textCls}`}>
+                          {guess.age}
+                        </span>
+                        {guess.matches.age !== 'correct' && (
+                          <span
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] bg-[#06090f]/75 border border-white/10 font-mono-vct text-[10px] font-bold uppercase leading-none ${ageVis.subTextCls}`}
+                          >
+                            {guess.matches.age === 'higher' ? (
+                              <>
+                                <ArrowUp className="w-3 h-3" />
+                                <span>Mais</span>
+                              </>
+                            ) : (
+                              <>
+                                <ArrowDown className="w-3 h-3" />
+                                <span>Menos</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: ageVis.barColor }} aria-hidden />
+                      </motion.div>
 
-                      {/* Status */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-center border ${
-                          guess.matches.status === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : guess.matches.status === 'partial'
-                            ? 'bg-amber-500/20 border-amber-500/60 text-amber-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                      {/* 6. DEBUT YEAR */}
+                      <motion.div
+                        {...tileAnim(5)}
+                        style={{ background: debutVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1 ${debutVis.borderCls}`}
                       >
-                        <span className="truncate">{guess.status}</span>
-                      </div>
+                        {debutTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
+                        )}
+                        <span className={`font-display text-2xl lg:text-3xl leading-none tabular-nums ${debutVis.textCls}`}>
+                          {guess.debutYear}
+                        </span>
+                        {guess.matches.debut !== 'correct' && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] bg-[#06090f]/75 border border-white/10 font-mono-vct text-[10px] font-bold uppercase leading-none text-[#fde047]">
+                            {guess.matches.debut === 'higher' ? (
+                              <>
+                                <ArrowUp className="w-3 h-3" />
+                                <span>Depois</span>
+                              </>
+                            ) : (
+                              <>
+                                <ArrowDown className="w-3 h-3" />
+                                <span>Antes</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: debutVis.barColor }} aria-hidden />
+                      </motion.div>
 
-                      {/* Role */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-center gap-1 border ${
-                          guess.matches.role === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                      {/* 7. INTERNATIONAL TROPHIES */}
+                      <motion.div
+                        {...tileAnim(6)}
+                        style={{ background: trophiesVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1 ${trophiesVis.borderCls}`}
                       >
-                        <RoleEmblem role={guess.player.primaryRole} size="xs" showBackground={false} />
-                        <span className="truncate">
+                        {trophiesTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
+                        )}
+                        <div className="flex items-center gap-1">
+                          <Trophy className={`w-4 h-4 ${guess.trophies > 0 ? 'text-[#e2b714]' : 'text-slate-500'}`} />
+                          <span className={`font-display text-3xl lg:text-4xl leading-none tabular-nums ${trophiesVis.textCls}`}>
+                            {guess.trophies}
+                          </span>
+                        </div>
+                        {guess.matches.trophies !== 'correct' && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] bg-[#06090f]/75 border border-white/10 font-mono-vct text-[10px] font-bold uppercase leading-none text-[#fde047]">
+                            {guess.matches.trophies === 'higher' ? (
+                              <>
+                                <ArrowUp className="w-3 h-3" />
+                                <span>Mais</span>
+                              </>
+                            ) : (
+                              <>
+                                <ArrowDown className="w-3 h-3" />
+                                <span>Menos</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: trophiesVis.barColor }} aria-hidden />
+                      </motion.div>
+
+                      {/* 8. STATUS */}
+                      <motion.div
+                        {...tileAnim(7)}
+                        style={{ background: statusVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1.5 ${statusVis.borderCls}`}
+                      >
+                        {statusTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
+                        )}
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            guess.status === 'Ativo'
+                              ? 'bg-emerald-400'
+                              : guess.status === 'Aposentado'
+                              ? 'bg-slate-400'
+                              : 'bg-amber-400'
+                          }`}
+                          aria-hidden
+                        />
+                        <span className={`font-mono-vct text-[11px] lg:text-xs font-bold leading-tight ${statusVis.textCls}`}>
+                          {guess.status}
+                        </span>
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: statusVis.barColor }} aria-hidden />
+                      </motion.div>
+
+                      {/* 9. ROLE */}
+                      <motion.div
+                        {...tileAnim(8)}
+                        style={{ background: roleVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1.5 ${roleVis.borderCls}`}
+                      >
+                        {roleTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 w-3 h-3 text-emerald-400" />
+                        )}
+                        <RoleEmblem role={guess.player.primaryRole} size="md" showBackground={false} />
+                        <span className={`font-mono-vct text-[11px] font-bold leading-tight truncate max-w-full ${roleVis.textCls}`}>
                           {ROLE_NAMES_PT[guess.player.primaryRole] || guess.player.primaryRole}
                         </span>
-                      </div>
+                        <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ backgroundColor: roleVis.barColor }} aria-hidden />
+                      </motion.div>
 
-                      {/* Agent (Real Official Icon) */}
-                      <div
-                        className={`p-2 rounded-[3px] flex items-center justify-center gap-1 border ${
-                          guess.matches.agent === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                      {/* 10. SIGNATURE AGENT (Crisp Agent Backdrop + Icon + Name) */}
+                      <motion.div
+                        {...tileAnim(9)}
+                        style={{ background: agentVis.bgGradient }}
+                        className={`relative h-[94px] lg:h-[106px] rounded-[4px] overflow-hidden border px-1.5 py-2 flex flex-col items-center justify-center gap-1 ${agentVis.borderCls}`}
                       >
+                        {agentFullPortrait && (
+                          <img
+                            src={agentFullPortrait}
+                            alt=""
+                            aria-hidden="true"
+                            referrerPolicy="no-referrer"
+                            className="pointer-events-none absolute inset-x-0 top-[-12%] mx-auto h-[145%] w-auto max-w-none object-contain opacity-25"
+                          />
+                        )}
+                        {agentTone === 'correct' && (
+                          <Check className="absolute top-1.5 right-1.5 z-10 w-3 h-3 text-emerald-400" />
+                        )}
                         {agentIcon && (
                           <img
                             src={agentIcon}
                             alt={guess.player.signatureAgent}
-                            className="w-4 h-4 rounded-[2px] object-cover shrink-0"
+                            className="relative z-10 w-9 h-9 rounded-[3px] object-cover border border-white/20 bg-[#06090f]/75 shrink-0"
                             referrerPolicy="no-referrer"
                           />
                         )}
-                        <span className="truncate">{guess.player.signatureAgent}</span>
-                      </div>
+                        <span className={`relative z-10 font-mono-vct text-[11px] font-bold leading-tight truncate max-w-full drop-shadow ${agentVis.textCls}`}>
+                          {guess.player.signatureAgent}
+                        </span>
+                        <div className="absolute inset-x-0 bottom-0 h-[3px] z-10" style={{ backgroundColor: agentVis.barColor }} aria-hidden />
+                      </motion.div>
                     </div>
                   );
                 })}
@@ -1343,150 +1588,179 @@ export const TriviaMode: React.FC = () => {
             </div>
           </div>
 
-          {/* MOBILE NATIVE 2-TIER CARDS (< md, ZERO HORIZONTAL SCROLL) */}
+          {/* MOBILE NATIVE VCT CARDS (< md, ZERO HORIZONTAL SCROLL) */}
           <div className="md:hidden space-y-2.5">
             {guesses.map((guess, idx) => {
               const guessReg = getRegionForTeam(guess.player.team);
               const agentIcon = AGENT_ICONS[guess.player.signatureAgent];
-              const roleColor = ROLE_COLORS[guess.player.primaryRole] || '#ff4655';
+              const playerPhoto = getPlayerPhotoUrl(guess.player.ign);
+              const teamColor =
+                getTeamLogoData(guess.player.team)?.primaryColor ||
+                ROLE_COLORS[guess.player.primaryRole] ||
+                '#ff4655';
+
+              const mCountry = getHudTileVisual(guess.matches.country === 'correct' ? 'correct' : 'wrong');
+              const mTeam = getHudTileVisual(
+                guess.matches.team === 'correct'
+                  ? 'correct'
+                  : guess.matches.team === 'partial'
+                  ? 'partial'
+                  : 'wrong'
+              );
+              const mRegion = getHudTileVisual(guess.matches.region === 'correct' ? 'correct' : 'wrong');
+              const mAge = getHudTileVisual(
+                guess.matches.age === 'correct'
+                  ? 'correct'
+                  : guess.matches.ageClose
+                  ? 'partial'
+                  : 'wrong'
+              );
+              const mDebut = getHudTileVisual(guess.matches.debut === 'correct' ? 'correct' : 'partial');
+              const mTrophies = getHudTileVisual(guess.matches.trophies === 'correct' ? 'correct' : 'partial');
+              const mStatus = getHudTileVisual(
+                guess.matches.status === 'correct'
+                  ? 'correct'
+                  : guess.matches.status === 'partial'
+                  ? 'partial'
+                  : 'wrong'
+              );
+              const mRole = getHudTileVisual(guess.matches.role === 'correct' ? 'correct' : 'wrong');
+              const mAgent = getHudTileVisual(guess.matches.agent === 'correct' ? 'correct' : 'wrong');
 
               return (
                 <div
-                  key={`mob-${guess.player.ign}-${idx}`}
-                  className={`rounded-[4px] border bg-[#070b12]/90 overflow-hidden animate-fadeIn ${
-                    guess.isCorrect ? 'border-emerald-500/65' : 'border-white/12'
+                  key={`mob-${guess.player.ign}-${guesses.length - idx}`}
+                  className={`rounded-[5px] border bg-[#060a12]/95 overflow-hidden animate-fadeIn ${
+                    guess.isCorrect ? 'border-emerald-400/75' : 'border-white/14'
                   }`}
                 >
-                  {/* Tier 1: Player + Country + Team + Region */}
-                  <div className="px-3 py-2 bg-[#0b1019]/90 border-b border-white/[0.07] flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <PlayerAvatar player={guess.player} size="sm" />
-                      <span className="font-display text-xl leading-none uppercase tracking-wide text-white truncate">
+                  {/* Top Row: Full-Bleed Player Square + Country / Team / Region */}
+                  <div className="flex items-stretch border-b border-white/[0.08]">
+                    <div
+                      className="relative w-[76px] h-[76px] shrink-0 overflow-hidden border-r border-white/12"
+                      style={{
+                        background: `radial-gradient(circle at 50% 25%, ${teamColor}50 0%, #070b12 88%)`,
+                      }}
+                    >
+                      {playerPhoto ? (
+                        <img
+                          src={playerPhoto}
+                          alt={guess.player.ign}
+                          className="absolute inset-0 w-full h-full object-cover object-top"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <PlayerAvatar player={guess.player} size="md" />
+                        </div>
+                      )}
+                      <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, transparent 45%, rgba(6,9,15,0.92) 100%)',
+                        }}
+                        aria-hidden
+                      />
+                      <span className="absolute inset-x-1 bottom-1 z-10 text-center font-display text-sm leading-none uppercase text-white truncate drop-shadow">
                         {guess.player.ign}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 font-mono-vct text-[11px] font-bold flex-wrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border ${
-                          guess.matches.country === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                    <div className="flex-1 p-2 grid grid-cols-3 gap-1.5 font-mono-vct text-[10px] font-bold text-center">
+                      <div
+                        style={{ background: mCountry.bgGradient }}
+                        className={`relative rounded-[3px] border px-1 py-1.5 flex flex-col items-center justify-center gap-1 overflow-hidden ${mCountry.borderCls}`}
                       >
                         {guess.player.countryCode && <CountryFlag code={guess.player.countryCode} size="xs" />}
-                        {guess.player.countryCode}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border ${
-                          guess.matches.team === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                            : guess.matches.team === 'partial'
-                            ? 'bg-amber-500/20 border-amber-500/55 text-amber-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                        <span className={`truncate max-w-full ${mCountry.textCls}`}>{guess.player.countryCode}</span>
+                        <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mCountry.barColor }} />
+                      </div>
+                      <div
+                        style={{ background: mTeam.bgGradient }}
+                        className={`relative rounded-[3px] border px-1 py-1.5 flex flex-col items-center justify-center gap-1 overflow-hidden ${mTeam.borderCls}`}
                       >
                         <TeamLogo teamName={guess.player.team} size="xs" />
-                        {guess.player.team}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-[2px] border ${
-                          guess.matches.region === 'correct'
-                            ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                            : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                        }`}
+                        <span className={`truncate max-w-full ${mTeam.textCls}`}>{guess.player.team}</span>
+                        <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mTeam.barColor }} />
+                      </div>
+                      <div
+                        style={{ background: mRegion.bgGradient }}
+                        className={`relative rounded-[3px] border px-1 py-1.5 flex flex-col items-center justify-center overflow-hidden ${mRegion.borderCls}`}
                       >
-                        {guessReg}
-                      </span>
+                        <span className="text-[8px] uppercase text-slate-400">Região</span>
+                        <span className={`truncate max-w-full ${mRegion.textCls}`}>{guessReg}</span>
+                        <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mRegion.barColor }} />
+                      </div>
                     </div>
                   </div>
 
-                  {/* Tier 2: 3x2 Stat Chips */}
+                  {/* Bottom Row: 3x2 VCT HUD Stat Tiles */}
                   <div className="p-2 grid grid-cols-3 gap-1.5 text-center font-mono-vct text-[11px] font-bold">
                     <div
-                      className={`px-1.5 py-1.5 rounded-[3px] border ${
-                        guess.matches.age === 'correct'
-                          ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                          : guess.matches.ageClose
-                          ? 'bg-amber-500/20 border-amber-500/55 text-amber-200'
-                          : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                      }`}
+                      style={{ background: mAge.bgGradient }}
+                      className={`relative px-1.5 py-2 rounded-[3px] border overflow-hidden ${mAge.borderCls}`}
                     >
-                      <span className="block text-[9px] uppercase opacity-75">Idade</span>
-                      <span className="inline-flex items-center gap-0.5">
+                      <span className="block text-[9px] uppercase text-slate-400">Idade</span>
+                      <span className={`inline-flex items-center gap-0.5 ${mAge.textCls}`}>
                         {guess.age}
                         {guess.matches.age === 'higher' && <ArrowUp className="w-3 h-3" />}
                         {guess.matches.age === 'lower' && <ArrowDown className="w-3 h-3" />}
                       </span>
+                      <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mAge.barColor }} />
                     </div>
 
                     <div
-                      className={`px-1.5 py-1.5 rounded-[3px] border ${
-                        guess.matches.debut === 'correct'
-                          ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                          : 'bg-amber-500/20 border-amber-500/55 text-amber-200'
-                      }`}
+                      style={{ background: mDebut.bgGradient }}
+                      className={`relative px-1.5 py-2 rounded-[3px] border overflow-hidden ${mDebut.borderCls}`}
                     >
-                      <span className="block text-[9px] uppercase opacity-75">Estreia</span>
-                      <span className="inline-flex items-center gap-0.5">
+                      <span className="block text-[9px] uppercase text-slate-400">Estreia</span>
+                      <span className={`inline-flex items-center gap-0.5 ${mDebut.textCls}`}>
                         {guess.debutYear}
                         {guess.matches.debut === 'higher' && <ArrowUp className="w-3 h-3" />}
                         {guess.matches.debut === 'lower' && <ArrowDown className="w-3 h-3" />}
                       </span>
+                      <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mDebut.barColor }} />
                     </div>
 
                     <div
-                      className={`px-1.5 py-1.5 rounded-[3px] border ${
-                        guess.matches.trophies === 'correct'
-                          ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                          : 'bg-amber-500/20 border-amber-500/55 text-amber-200'
-                      }`}
+                      style={{ background: mTrophies.bgGradient }}
+                      className={`relative px-1.5 py-2 rounded-[3px] border overflow-hidden ${mTrophies.borderCls}`}
                     >
-                      <span className="block text-[9px] uppercase opacity-75">Títulos</span>
-                      <span className="inline-flex items-center gap-0.5">
+                      <span className="block text-[9px] uppercase text-slate-400">Títulos</span>
+                      <span className={`inline-flex items-center gap-0.5 ${mTrophies.textCls}`}>
                         {guess.trophies}
                         {guess.matches.trophies === 'higher' && <ArrowUp className="w-3 h-3" />}
                         {guess.matches.trophies === 'lower' && <ArrowDown className="w-3 h-3" />}
                       </span>
+                      <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mTrophies.barColor }} />
                     </div>
 
                     <div
-                      className={`px-1.5 py-1.5 rounded-[3px] border ${
-                        guess.matches.status === 'correct'
-                          ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                          : guess.matches.status === 'partial'
-                          ? 'bg-amber-500/20 border-amber-500/55 text-amber-200'
-                          : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                      }`}
+                      style={{ background: mStatus.bgGradient }}
+                      className={`relative px-1.5 py-2 rounded-[3px] border overflow-hidden ${mStatus.borderCls}`}
                     >
-                      <span className="block text-[9px] uppercase opacity-75">Status</span>
-                      <span className="block truncate">{guess.status}</span>
+                      <span className="block text-[9px] uppercase text-slate-400">Status</span>
+                      <span className={`block truncate ${mStatus.textCls}`}>{guess.status}</span>
+                      <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mStatus.barColor }} />
                     </div>
 
                     <div
-                      className={`px-1.5 py-1.5 rounded-[3px] border ${
-                        guess.matches.role === 'correct'
-                          ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                          : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                      }`}
+                      style={{ background: mRole.bgGradient }}
+                      className={`relative px-1.5 py-2 rounded-[3px] border overflow-hidden ${mRole.borderCls}`}
                     >
-                      <span className="block text-[9px] uppercase opacity-75" style={{ color: roleColor }}>
-                        Função
-                      </span>
-                      <span className="block truncate">
+                      <span className="block text-[9px] uppercase text-slate-400">Função</span>
+                      <span className={`block truncate ${mRole.textCls}`}>
                         {ROLE_NAMES_PT[guess.player.primaryRole] || guess.player.primaryRole}
                       </span>
+                      <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mRole.barColor }} />
                     </div>
 
                     <div
-                      className={`px-1.5 py-1.5 rounded-[3px] border ${
-                        guess.matches.agent === 'correct'
-                          ? 'bg-emerald-500/20 border-emerald-500/55 text-emerald-200'
-                          : 'bg-rose-950/45 border-rose-500/35 text-rose-200'
-                      }`}
+                      style={{ background: mAgent.bgGradient }}
+                      className={`relative px-1.5 py-2 rounded-[3px] border overflow-hidden ${mAgent.borderCls}`}
                     >
-                      <span className="block text-[9px] uppercase opacity-75">Agente</span>
-                      <span className="inline-flex items-center justify-center gap-1 truncate max-w-full">
+                      <span className="block text-[9px] uppercase text-slate-400">Agente</span>
+                      <span className={`inline-flex items-center justify-center gap-1 truncate max-w-full ${mAgent.textCls}`}>
                         {agentIcon && (
                           <img
                             src={agentIcon}
@@ -1497,6 +1771,7 @@ export const TriviaMode: React.FC = () => {
                         )}
                         <span className="truncate">{guess.player.signatureAgent}</span>
                       </span>
+                      <div className="absolute inset-x-0 bottom-0 h-[2px]" style={{ backgroundColor: mAgent.barColor }} />
                     </div>
                   </div>
                 </div>
@@ -1506,18 +1781,18 @@ export const TriviaMode: React.FC = () => {
         </>
       )}
 
-      {/* Compact 1-Line Color Legend (replaces old 10-box tutorial wall) */}
-      <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 px-3 py-2 rounded-[4px] bg-[#070b12]/75 border border-white/[0.08] text-[11px] font-mono-vct text-slate-300">
+      {/* Compact 1-Line VCT HUD Legend */}
+      <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 px-3 py-2 rounded-[4px] bg-[#060a12]/80 border border-white/[0.08] text-[11px] font-mono-vct text-slate-300">
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-[1px] bg-emerald-500/50 border border-emerald-400" />
+          <span className="w-3.5 h-[3px] rounded-full bg-emerald-400" />
           Verde = Exato
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-[1px] bg-amber-500/50 border border-amber-400" />
-          Âmbar = Ex-time em comum / Perto (±2a) / ↑↓
+          <span className="w-3.5 h-[3px] rounded-full bg-[#e2b714]" />
+          Dourado = Ex-time em comum / Perto (±2a) / ↑↓
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-[1px] bg-rose-500/50 border border-rose-400" />
+          <span className="w-3.5 h-[3px] rounded-full bg-[#ff4655]" />
           Vermelho = Diferente
         </span>
       </div>
