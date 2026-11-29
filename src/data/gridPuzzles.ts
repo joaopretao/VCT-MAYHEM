@@ -57,22 +57,22 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   // === VCT AMERICAS ===
   'LOUD': [
     'aspas', 'Sacy', 'pANcada', 'Less', 'saadhak', 'cauanzin', 'tuyz', 'qck',
-    'dgzin', 'v1nNy', 'lukxo', 'virtyy', 'RobbieBk', 'tkzin', 'erde', 'Darker', 'DaviH',
+    'dgzin', 'v1nNy', 'lukxo', 'virtyy', 'RobbieBk', 'tkzin', 'erde', 'Darker', 'DaviH', 'artzin',
   ],
   'FURIA': [
     'xand', 'qck', 'khalil', 'nzr', 'mazin', 'dgzin', 'mwzera', 'kon4n',
     'liazz', 'havoc', 'liazzi', 'heat', 'raafa', 'tuyz', 'pryze',
-    'Urango', 'basic', 'artzin', 'nerve', 'alym', 'koalanoob', 'eeiu',
+    'Urango', 'basic', 'artzin', 'nerve', 'alym', 'koalanoob', 'eeiu', 'C0M', 'Shyy',
   ],
   'MIBR': [
     'jzz', 'frz', 'murizzz', 'heat', 'RgLM', 'txozin', 'Palla', 'artzin',
     'mazin', 'liazzi', 'rich', 'cortezia', 'xenom', 'verno', 'aspas', 'tex',
-    'Zekken', 'Mazino',
+    'Zekken', 'Mazino', 'dgzin',
   ],
   'Sentinels': [
     'ShahZaM', 'SicK', 'Sinatraa', 'zombs', 'dapr', 'TenZ', 'Kanpeki', 'shroud',
     'Zellsis', 'Sacy', 'pANcada', 'dephh', 'Marved', 'johnqt', 'zekken', 'N4RRATE',
-    'bang', 'reduxx', 'cortezia', 'Kyu', 'Nightz', 'OXY', 'brawk', 'keiko', 'canezerra',
+    'bang', 'reduxx', 'cortezia', 'Kyu', 'Nightz', 'JonahP', 'Victor', 'OXY', 'brawk', 'keiko', 'canezerra',
   ],
   'Cloud9': [
     'TenZ', 'Relyks', 'Mitch', 'shinobi', 'vice', 'leaf', 'xeta', 'poiz',
@@ -134,7 +134,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   'Team Heretics': [
     'lowel', 'niesoW', 'paTiTek', 'pAura', 'AvovA', 'RUBINO', 'MONSTEERR',
     'al0rante', 'Zeek', 'keloqz', 'Mixwell', 'Boo', 'Benjyfishy', 'MiniBoo',
-    'RieNs', 'Wo0t', 'ComeBack',
+    'RieNs', 'Wo0t', 'ComeBack', 'hiro',
   ],
   'FUT Esports': [
     'mojj', 'qRaxs', 'qw1', 'MrFaliN', 'AtaKaptan', 'Muj', 'yetujey',
@@ -185,7 +185,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   // === VCT PACIFIC ===
   'Paper Rex': [
     'f0rsakeN', 'd4v41', 'Jinggg', 'mindfreak', 'Benkai', 'something',
-    'Monyet', 'CGRS', 'PatMen', 'invy',
+    'Monyet', 'CGRS', 'PatMen', 'invy', 'primmie',
   ],
   'DRX': [
     'stax', 'Rb', 'Zest', 'BuZz', 'MaKo', 'Foxy9', 'Flashback', 'BeYN',
@@ -225,7 +225,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   ],
   'Team Secret': [
     'JessieVash', 'DubsteP', 'BORKUM', 'Dispenser', 'witz', 'Jremy',
-    'lenne', 'NDG', 'inVy', '2ge', 'Wild0reoo', 'kellyS', 'n1zzy', 'ZesBeeW',
+    'lenne', 'NDG', 'inVy', '2ge', 'Wild0reoo', 'kellyS', 'n1zzy', 'ZesBeeW', 'BerserX',
   ],
   'BOOM Esports': [
     'blazek1ng', 'fl1pzjder', 'severiNe', 'NcSlasher', 'Eeyore', 'famouz',
@@ -256,7 +256,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   ],
   'Xi Lai Gaming': [
     'Rarga', 'happywei', 'MarT1n', 'MrCANI', 'You', 'coconut', 'Viva',
-    'NoMan', 'WsLeo', 'Lysoar', 'Kr1stal',
+    'NoMan', 'WsLeo', 'Lysoar', 'Kr1stal', 'd4v41',
   ],
   'TYLOO': [
     'slowly', 'hfmi0dzjc9z7', 'LuoK1ng', 'Ninebody', 'Eren', 'AAK',

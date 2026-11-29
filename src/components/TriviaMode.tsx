@@ -140,13 +140,23 @@ function getRegionForTeam(teamName: string): string {
   if (dbTeam) return dbTeam.region;
   const logoData = getTeamLogoData(teamName);
   if (logoData) return logoData.category;
+  const low = teamName.toLowerCase();
+  if (low.includes('fire flux') || low.includes('beşiktaş') || low.includes('besiktas')) return 'EMEA';
+  if (low.includes('varrel') || low.includes('full sense')) return 'Pacific';
+  if (low.includes('weibo') || low.includes('titan') || low.includes('all gamers')) return 'China';
   return 'Americas';
 }
 
-function hasSharedTeamHistory(ignA: string, teamA: string, ignB: string, teamB: string): boolean {
-  const histA = Array.from(new Set([...getPlayerTeamHistory(ignA), teamA].filter(Boolean)));
-  const histB = Array.from(new Set([...getPlayerTeamHistory(ignB), teamB].filter(Boolean)));
-  return histA.some(a => histB.some(b => isTeamMatch(a, b) || isTeamMatch(b, a)));
+function targetPlayedForTeam(
+  targetIgn: string,
+  targetCurrentTeam: string,
+  guessedTeam: string
+): boolean {
+  if (!guessedTeam) return false;
+  const targetHist = Array.from(
+    new Set([...getPlayerTeamHistory(targetIgn), targetCurrentTeam].filter(Boolean))
+  );
+  return targetHist.some(t => isTeamMatch(t, guessedTeam) || isTeamMatch(guessedTeam, t));
 }
 
 function formatNumericRange(
@@ -218,12 +228,12 @@ export const TriviaMode: React.FC = () => {
     const exactTeam =
       selected.team.toLowerCase() === targetPlayer.team.toLowerCase() ||
       isTeamMatch(selected.team, targetPlayer.team);
-    const sharedTeam =
+    const playedForGuessedTeam =
       !exactTeam &&
-      hasSharedTeamHistory(selected.ign, selected.team, targetPlayer.ign, targetPlayer.team);
+      targetPlayedForTeam(targetPlayer.ign, targetPlayer.team, selected.team);
     const teamMatch: 'correct' | 'partial' | 'wrong' = exactTeam
       ? 'correct'
-      : sharedTeam
+      : playedForGuessedTeam
       ? 'partial'
       : 'wrong';
 
@@ -1384,7 +1394,7 @@ export const TriviaMode: React.FC = () => {
                         {...tileAnim(2)}
                         title={
                           guess.matches.team === 'partial'
-                            ? `Ex-time em comum no histórico (${guess.player.team})`
+                            ? `O atleta secreto já jogou pela ${guess.player.team}`
                             : guess.player.team
                         }
                         style={{ background: teamVis.bgGradient }}
@@ -1795,7 +1805,7 @@ export const TriviaMode: React.FC = () => {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-3.5 h-[3px] rounded-full bg-[#e2b714]" />
-          Dourado = Ex-time em comum / Perto (±2a) / ↑↓
+          Dourado = Já jogou nesse time / Perto (±2a) / ↑↓
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-3.5 h-[3px] rounded-full bg-[#ff4655]" />
