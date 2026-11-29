@@ -39,6 +39,7 @@ const IGN_ALIAS_GROUPS: string[][] = [
   ['t3xture', 'texture'],
   ['LewN', 'LêwN'],
   ['Shao', 'Shion7'],
+  ['SpikeziN', 'spike'],
 ];
 
 const ALIAS_MAP: Record<string, string[]> = {};
@@ -71,7 +72,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   'Sentinels': [
     'ShahZaM', 'SicK', 'Sinatraa', 'zombs', 'dapr', 'TenZ', 'Kanpeki', 'shroud',
     'Zellsis', 'Sacy', 'pANcada', 'dephh', 'Marved', 'johnqt', 'zekken', 'N4RRATE',
-    'bang', 'reduxx', 'cortezia', 'Kyu', 'Nightz',
+    'bang', 'reduxx', 'cortezia', 'Kyu', 'Nightz', 'OXY', 'brawk', 'keiko', 'canezerra',
   ],
   'Cloud9': [
     'TenZ', 'Relyks', 'Mitch', 'shinobi', 'vice', 'leaf', 'xeta', 'poiz',
@@ -95,6 +96,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   ],
   'G2 Esports': [
     'trent', 'valyn', 'JonahP', 'leaf', 'icy', 'jawgemo', 'babybay',
+    'Sato', 'kiNgg', 'HYUNMIN',
   ],
   'OpTic Gaming': [
     'FNS', 'Victor', 'Crashies', 'Yay', 'Marved',
@@ -102,6 +104,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   'Team Envy': [
     'FNS', 'Victor', 'Crashies', 'Yay', 'Marved', 'kaboose', 'mummAy',
     'ANDROID', 'inspire', 'canezerra', 'ion2x', 'Eggsterr', 'P0PPIN',
+    'Demon1', 'keznit', 'Rossy', 'Xeppaa', 'v1c', 'Paincakes', 'exa',
   ],
   'XSET': [
     'AYRIN', 'BcJ', 'Cryocells', 'dephh', 'zekken', 'PureR', 'Thwifo', 'Wedid',
@@ -114,19 +117,19 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   'Leviatán': [
     'Tacolilla', 'Melser', 'adverso', 'kiNgg', 'Shyy', 'nzr', 'Mazino',
     'keznit', 'aspas', 'tex', 'C0M', 'Demon1', 'nataNk', 'Rossy', 'Sato',
-    'okeanos', 'blowz', 'SpikeziN',
+    'okeanos', 'blowz', 'SpikeziN', 'lukxo', 'erde', 'Neon',
   ],
 
   // === VCT EMEA ===
   'Fnatic': [
     'Boaster', 'Derke', 'Mistic', 'Magnum', 'doma', 'BraveAF', 'Enzo',
     'Alfajer', 'Fearoth', 'kamyk', 'Chronicle', 'Leo', 'Hiro', 'kaajak',
-    'crashies', 'Veqaj',
+    'crashies', 'Veqaj', 'valyn', 'marteen', 'Minny', 'ANGE1',
   ],
   'Team Liquid': [
     'soulcas', 'L1NK', 'Kryptix', 'ec1s', 'ScreaM', 'Jamppi', 'Nivera',
     'dimasick', 'Sayf', 'Redgar', 'nAts', 'Enzo', 'Keiko', 'Mistic', 'paTiTek',
-    'kamyk', 'kamo', 'Serial', 'purp0', 'trexx', 'Kicks', 'GSR',
+    'kamyk', 'kamo', 'Serial', 'purp0', 'trexx', 'Kicks', 'GSR', 'wayne', 'Kachoww',
   ],
   'Team Heretics': [
     'lowel', 'niesoW', 'paTiTek', 'pAura', 'AvovA', 'RUBINO', 'MONSTEERR',
@@ -135,13 +138,16 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   ],
   'FUT Esports': [
     'mojj', 'qRaxs', 'qw1', 'MrFaliN', 'AtaKaptan', 'Muj', 'yetujey',
-    'cNed', 'xeus', 'KROSTALY', 'sociablEE', 's0pp',
+    'cNed', 'xeus', 'KROSTALY', 'sociablEE', 's0pp', 'aspas', 'Wo0t',
   ],
   'Team Vitality': [
     'ceNder', 'bramz', 'vakk', 'feqew', 'JESMUND', 'baddyG', 'nataNk',
     'H1ber', 'BONECOLD', 'MOLSI', 'Twisten', 'Destrian', 'runneR', 'Kicks',
     'trexx', 'Sayf', 'Derke', 'Less', 'CyvOph', 'UNFAKE', 'Jamppi',
-    'Sayonara', 'Chronicle', 'PROFEK',
+    'Sayonara', 'Chronicle', 'PROFEK', 'jawgemo',
+  ],
+  'Gentle Mates': [
+    'Boaster', 'Alfajer', 'Ruxic', 'Magnum', 'kozzy', 'Minny', 'marteen',
   ],
   'Natus Vincere': [
     'Cloud', '7ssk7', 'Duno', 'zeddy', 'Jady', 'ANGE1', 'Shao', 'Zyppan',
@@ -192,6 +198,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
     'huynh', 'gMd', 'Effys', 'MkaeL', 'player1', 'Shawn', 'koosta', 'NaturE',
     'Rhyme', 'PureR', 'Elmapuddy', 'TS', 'Secret', 'eKo', 'Sylvan', 'Meteor',
     't3xture', 'Karon', 'Munchkin', 'Lakia', 'Foxy9', 'yoman', 'Ash', 'Suggest',
+    'MaKo', 'Dambi', 'Xiesta',
   ],
   'ZETA DIVISION': [
     'Laz', 'crow', 'barce', 'Reita', 'takej', 'makiba', 'Dep', 'SugarZ3ro',
@@ -202,7 +209,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
     'brax', 'AZK', 'crashies', 'food', 'Victor', 'Skadoodle', 'Spyder',
     'Sayaplayer', 'DaZeD', 'autimatic', 'Curry', 'Dawn', 'steel', 'thwifo',
     'pwny', 'dynamic', 'Munchkin', 'xeta', 'Ban', 'Carpe', 'iZu', 'Rossy',
-    'k1Ng', 'stax', 'Sylvan', 'BuZz', 'Meteor', 'Dhennev',
+    'k1Ng', 'stax', 'Sylvan', 'BuZz', 'Meteor', 'Dhennev', 'DH', 'TenZ', 'Sacy',
   ],
   'Talon Esports': [
     'Crws', 'Foxz', 'Sushiboys', 'GarnetS', 'Patiphan', 'JitBoyS', 'ban',
@@ -238,7 +245,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
   ],
   'Bilibili Gaming': [
     'whzy', 'Biank', 'Knight', 'Yosemite', 'rin', 'B3Ar', 'Levius',
-    'nephh', 'rushia', 'Flex1n', 'S1Mon',
+    'nephh', 'rushia', 'Flex1n', 'S1Mon', 'Smoggy',
   ],
   'Trace Esports': [
     'FengF', 'Heybay', 'Kai', 'LuoK1ng', 'Biank', 'flex1n', 'cgrs', 'Song', 'Midi',
@@ -364,6 +371,7 @@ export function isTeamMatch(teamName: string, targetTeam: string): boolean {
   if (targetNorm === 'jdg' || targetNorm === 'jd gaming') return tNorm.includes('jd gaming') || tNorm === 'jdg';
   if (targetNorm === 'blg' || targetNorm === 'bilibili gaming') return tNorm.includes('bilibili') || tNorm === 'blg';
   if (targetNorm === 'vs' || targetNorm === 'vision strikers') return tNorm.includes('vision strikers') || tNorm === 'vs';
+  if (targetNorm === 'm8' || targetNorm === 'gentle mates') return tNorm.includes('gentle mates') || tNorm === 'm8';
   return tNorm === targetNorm || tNorm.includes(targetNorm);
 }
 

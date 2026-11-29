@@ -24,6 +24,7 @@ import { getPlayerPhotoUrl } from '../data/playerPhotos';
 import { getPlayerTeamHistory, isTeamMatch } from '../data/gridPuzzles';
 import { getLocalDateKey, getPreviousDateKey, formatDateKeyPtBr } from '../data/infiniteGridGenerator';
 import {
+  getCurrentPlayerTeam,
   getNameInitials,
   getTriviaPlayerMeta,
   isPopularTriviaPlayer,
@@ -76,11 +77,16 @@ const buildCanonicalTriviaRoster = (): CanonicalTriviaPlayer[] => {
       const sorted = [...entries].sort((a, b) => b.year - a.year);
       const earliestDbYear = Math.min(...entries.map(e => e.year));
       const latestPlayer = sorted[0];
-      const meta = getTriviaPlayerMeta(latestPlayer, earliestDbYear);
+      const currentTeam = getCurrentPlayerTeam(latestPlayer.ign, latestPlayer.team);
+      const canonicalPlayer: Player =
+        currentTeam !== latestPlayer.team
+          ? { ...latestPlayer, team: currentTeam }
+          : latestPlayer;
+      const meta = getTriviaPlayerMeta(canonicalPlayer, earliestDbYear);
       return {
-        player: latestPlayer,
+        player: canonicalPlayer,
         ...meta,
-        isPopular: isPopularTriviaPlayer(latestPlayer.ign),
+        isPopular: isPopularTriviaPlayer(canonicalPlayer.ign),
       };
     })
     .sort((a, b) => a.player.ign.localeCompare(b.player.ign));

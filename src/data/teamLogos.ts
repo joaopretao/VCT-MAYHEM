@@ -386,6 +386,14 @@ export const TEAM_REAL_LOGOS: Record<string, TeamLogoData> = {
     logoUrl: './logos/secret.png',
     category: 'Pacific',
   },
+  gentlemates: {
+    name: 'Gentle Mates',
+    shortName: 'M8',
+    primaryColor: '#d4ff00',
+    secondaryColor: '#111111',
+    logoUrl: './logos/gentlemates.png',
+    category: 'EMEA',
+  },
 };
 
 // Normalized helper to find team data (ordered carefully so substrings like "cloud9" never match "loud")
@@ -444,6 +452,7 @@ export function getTeamLogoData(teamQuery: string): TeamLogoData | null {
   if (q.includes('bbl')) return TEAM_REAL_LOGOS.bbl;
   if (q.includes('gambit') || q === 'gmb') return TEAM_REAL_LOGOS.gambit;
   if (q.includes('secret') || q === 'ts') return TEAM_REAL_LOGOS.secret;
+  if (q.includes('gentlemates') || q === 'm8') return TEAM_REAL_LOGOS.gentlemates;
 
   return null;
 }

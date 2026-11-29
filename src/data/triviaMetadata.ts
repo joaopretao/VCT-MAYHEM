@@ -322,12 +322,51 @@ const PLAYER_BIRTH_DATES: Record<string, string> = {
 };
 
 /**
- * Status competitivo verificado via Liquipedia API
+ * Atualização de equipes atuais (Janela VCT 2027) usada no Trivia sem alterar os elencos históricos do Draft (2021–2026)
+ */
+export const CURRENT_TEAM_2027_OVERRIDES: Record<string, string> = {
+  // VCT Americas
+  brawk: 'Sentinels',
+  keiko: 'Sentinels',
+  zellsis: 'Sentinels',
+  kingg: 'G2 Esports',
+  lukxo: 'Leviatán',
+  erde: 'Leviatán',
+  less: 'KRÜ Esports',
+  heat: 'KRÜ Esports',
+
+  // VCT EMEA
+  aspas: 'FUT Esports',
+  wo0t: 'FUT Esports',
+  boaster: 'Gentle Mates',
+  alfajer: 'Gentle Mates',
+  magnum: 'Gentle Mates',
+  valyn: 'Fnatic',
+  marteen: 'Fnatic',
+  ange1: 'Fnatic',
+  jawgemo: 'Team Vitality',
+
+  // VCT Pacific & China
+  tenz: 'T1',
+  crashies: 'T1',
+  sacy: 'T1',
+  mako: 'Gen.G',
+  dambi: 'Gen.G',
+  smoggy: 'Bilibili Gaming',
+};
+
+export function getCurrentPlayerTeam(ign: string, fallbackTeam: string): string {
+  const key = ign.trim().toLowerCase();
+  return CURRENT_TEAM_2027_OVERRIDES[key] || fallbackTeam;
+}
+
+/**
+ * Status competitivo atualizado (Janela VCT 2027)
  */
 const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "aaaay": "Ativo",
   "adverso": "Aposentado",
-  "alfajer": "Reserva / FA",
+  "alfajer": "Ativo",
   "ange1": "Aposentado",
   "ardiis": "Aposentado",
   "artzin": "Reserva / FA",
@@ -362,8 +401,8 @@ const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "chronicle": "Ativo",
   "cloud": "Ativo",
   "cned": "Reserva / FA",
-  "cortezia": "Ativo",
-  "crashies": "Reserva / FA",
+  "cortezia": "Reserva / FA",
+  "crashies": "Ativo",
   "crow": "Aposentado",
   "crownfisher": "Ativo",
   "crws": "Aposentado",
@@ -374,10 +413,10 @@ const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "daveeys": "Aposentado",
   "davih": "Ativo",
   "delz1k": "Reserva / FA",
-  "demon1": "Ativo",
+  "demon1": "Reserva / FA",
   "dep": "Ativo",
   "dephh": "Aposentado",
-  "derke": "Ativo",
+  "derke": "Reserva / FA",
   "derrek": "Ativo",
   "dgzin": "Reserva / FA",
   "dimasick": "Aposentado",
@@ -401,7 +440,7 @@ const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "gsr": "Ativo",
   "haodong": "Reserva / FA",
   "happywei": "Ativo",
-  "heat": "Reserva / FA",
+  "heat": "Ativo",
   "heib": "Ativo",
   "hiro": "Reserva / FA",
   "hoody": "Ativo",
@@ -420,11 +459,11 @@ const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "kai": "Ativo",
   "kamo": "Ativo",
   "karon": "Ativo",
-  "keiko": "Reserva / FA",
-  "keznit": "Ativo",
+  "keiko": "Ativo",
+  "keznit": "Reserva / FA",
   "khalil": "Reserva / FA",
   "kicks": "Ativo",
-  "kingg": "Reserva / FA",
+  "kingg": "Ativo",
   "klaus": "Reserva / FA",
   "knight": "Ativo",
   "kr1stal": "Reserva / FA",
@@ -441,10 +480,10 @@ const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "lysoar": "Ativo",
   "mada": "Ativo",
   "magnum": "Ativo",
-  "mako": "Reserva / FA",
-  "marteen": "Reserva / FA",
+  "mako": "Ativo",
+  "marteen": "Ativo",
   "marved": "Reserva / FA",
-  "mazino": "Ativo",
+  "mazino": "Reserva / FA",
   "melser": "Reserva / FA",
   "meteor": "Reserva / FA",
   "mindfreak": "Reserva / FA",
@@ -511,23 +550,23 @@ const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "tehbotol": "Ativo",
   "tennn": "Reserva / FA",
   "tenz": "Ativo",
-  "tex": "Ativo",
+  "tex": "Reserva / FA",
   "timotino": "Ativo",
   "tkzin": "Ativo",
   "tomaszy": "Reserva / FA",
   "trent": "Ativo",
-  "trexx": "Ativo",
+  "trexx": "Reserva / FA",
   "tuyz": "Ativo",
   "tzh": "Reserva / FA",
-  "udotan": "Ativo",
+  "udotan": "Reserva / FA",
   "v1nny": "Reserva / FA",
-  "valyn": "Reserva / FA",
-  "verno": "Ativo",
+  "valyn": "Ativo",
+  "verno": "Reserva / FA",
   "victor": "Reserva / FA",
   "vora": "Ativo",
   "whzy": "Ativo",
   "will": "Reserva / FA",
-  "wo0t": "Reserva / FA",
+  "wo0t": "Ativo",
   "wsleo": "Ativo",
   "xavi8k": "Reserva / FA",
   "xenom": "Ativo",
@@ -538,7 +577,7 @@ const PLAYER_STATUS: Record<string, TriviaPlayerStatus> = {
   "yetujey": "Ativo",
   "yosemite": "Ativo",
   "yuicaw": "Ativo",
-  "zekken": "Ativo",
+  "zekken": "Reserva / FA",
   "zellsis": "Reserva / FA",
   "zest": "Aposentado",
   "zhe": "Ativo",
