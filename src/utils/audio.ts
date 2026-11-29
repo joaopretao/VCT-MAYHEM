@@ -1,5 +1,7 @@
 // Minimal, dry tactical HUD audio engine (no melodic synth bells, no reverb chimes, no hover spam)
 
+const MASTER_VOLUME = 0.12;
+
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
@@ -16,7 +18,7 @@ function getAudioGraph(): { ctx: AudioContext; out: GainNode } | null {
 
     audioCtx = new AudioContextClass();
     masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+    masterGain.gain.setValueAtTime(MASTER_VOLUME, audioCtx.currentTime);
     masterGain.connect(audioCtx.destination);
 
     // Pre-generate 60ms white noise buffer for dry mechanical switch clicks
