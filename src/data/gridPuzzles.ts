@@ -27,7 +27,7 @@ export interface GridPuzzle {
  * Aliases de nicks de jogadores que mudaram de nome ou grafia ao longo da carreira
  */
 const IGN_ALIAS_GROUPS: string[][] = [
-  ['Nozwerr', 'nzr'],
+  ['nzr', 'Nozwerr'],
   ['mazin', 'mzn'],
   ['liazzi', 'liazz'],
   ['Victor', 'food'],
@@ -59,8 +59,8 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
     'dgzin', 'v1nNy', 'lukxo', 'virtyy', 'RobbieBk', 'tkzin', 'erde', 'Darker', 'DaviH',
   ],
   'FURIA': [
-    'xand', 'qck', 'khalil', 'Nozwerr', 'mazin', 'dgzin', 'mwzera', 'kon4n',
-    'liazz', 'havoc', 'liazzi', 'nzr', 'heat', 'raafa', 'tuyz', 'pryze',
+    'xand', 'qck', 'khalil', 'nzr', 'mazin', 'dgzin', 'mwzera', 'kon4n',
+    'liazz', 'havoc', 'liazzi', 'heat', 'raafa', 'tuyz', 'pryze',
     'Urango', 'basic', 'artzin', 'nerve', 'alym', 'koalanoob', 'eeiu',
   ],
   'MIBR': [
@@ -112,7 +112,7 @@ export const TEAM_ROSTER_HISTORY: Record<string, string[]> = {
     'Saadhak', 'mwzera', 'silentzz',
   ],
   'Leviatán': [
-    'Tacolilla', 'Melser', 'adverso', 'kiNgg', 'Shyy', 'Nozwerr', 'Mazino',
+    'Tacolilla', 'Melser', 'adverso', 'kiNgg', 'Shyy', 'nzr', 'Mazino',
     'keznit', 'aspas', 'tex', 'C0M', 'Demon1', 'nataNk', 'Rossy', 'Sato',
     'okeanos', 'blowz', 'SpikeziN',
   ],

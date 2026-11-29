@@ -17,6 +17,8 @@ import {
 import { GridCellState, Player } from '../types';
 import { GRID_PUZZLES, GridPuzzle, playerMatchesCriterion, GRID_PLAYERS_DATABASE } from '../data/gridPuzzles';
 import { AGENT_FULL_PORTRAITS } from '../data/agentIcons';
+import { getPlayerPhotoUrl } from '../data/playerPhotos';
+import { getTeamLogoData } from '../data/teamLogos';
 import {
   generateDailyGridPuzzle,
   getLocalDateKey,
@@ -26,7 +28,6 @@ import {
 import { GridPlayerSearchModal } from './GridPlayerSearchModal';
 import { GridResultModal } from './GridResultModal';
 import { GridVisualBadge } from './GridVisualBadge';
-import { PlayerAvatar } from './PlayerAvatar';
 import { TeamLogo } from './TeamLogo';
 import { playSelectSound, playRoundLossSound, playRoundWinSound } from '../utils/audio';
 import { Card, PrimaryButton, SecondaryButton, StatPill } from './ui';
@@ -642,49 +643,78 @@ export const ValorantGridMode: React.FC = () => {
                     id={`grid-cell-${rIdx}-${cIdx}`}
                     onClick={() => handleCellClick(rIdx, cIdx)}
                     disabled={isSolved || isGameOver}
-                    className={`relative overflow-hidden rounded-[4px] border transition-colors flex flex-col items-center justify-center p-1 sm:p-2 text-center select-none ${
+                    className={`relative overflow-hidden rounded-[4px] border transition-colors flex flex-col items-center justify-center text-center select-none ${
                       isSolved
-                        ? 'bg-[#070b12]/85 border-emerald-500/55 cursor-default'
+                        ? 'p-0 bg-[#070b12] border-emerald-500/65 cursor-default shadow-[inset_0_0_0_1px_rgba(16,185,129,0.2)]'
                         : isGameOver
-                          ? 'bg-[#070b12]/65 border-white/[0.06] cursor-default opacity-60'
-                          : 'surface-sub hover:border-[#ff4655] hover:bg-[#1a151c]/90 cursor-pointer group'
+                          ? 'p-1 sm:p-2 bg-[#070b12]/65 border-white/[0.06] cursor-default opacity-60'
+                          : 'p-1 sm:p-2 surface-sub hover:border-[#ff4655] hover:bg-[#1a151c]/90 cursor-pointer group'
                     }`}
                   >
                     {isSolved && player ? (
-                      <>
-                        {player.signatureAgent && AGENT_FULL_PORTRAITS[player.signatureAgent] && (
-                          <img
-                            src={AGENT_FULL_PORTRAITS[player.signatureAgent]}
-                            alt=""
-                            aria-hidden="true"
-                            referrerPolicy="no-referrer"
-                            className="pointer-events-none select-none absolute inset-x-0 top-[-14%] mx-auto h-[145%] w-auto max-w-none object-contain opacity-30"
-                          />
-                        )}
-                        <div
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06090f]/90 via-[#06090f]/45 to-emerald-950/35"
-                          aria-hidden
-                        />
+                      (() => {
+                        const photoUrl = getPlayerPhotoUrl(player.ign);
+                        const fallbackAgent = player.signatureAgent
+                          ? AGENT_FULL_PORTRAITS[player.signatureAgent]
+                          : null;
+                        const teamColor =
+                          getTeamLogoData(player.team)?.primaryColor || '#10b981';
 
-                        <div className="relative z-10 w-full flex flex-col items-center justify-center">
-                          <div className="absolute -top-0.5 right-0 sm:top-0 sm:right-0">
-                            <span className="text-[10px] sm:text-xs font-mono-vct font-bold px-1 sm:px-1.5 rounded-[2px] bg-[#06090f]/85 text-emerald-300 border border-emerald-500/45">
+                        return (
+                          <>
+                            {/* Subtle team radial backdrop behind transparent player cutouts */}
+                            <div
+                              className="pointer-events-none absolute inset-0"
+                              style={{
+                                background: `radial-gradient(circle at 50% 28%, ${teamColor}50 0%, #070b12 85%)`,
+                              }}
+                              aria-hidden
+                            />
+
+                            {/* Full-bleed Player Photo occupying 100% of the square */}
+                            {photoUrl ? (
+                              <img
+                                src={photoUrl}
+                                alt={player.ign}
+                                className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-top"
+                              />
+                            ) : fallbackAgent ? (
+                              <img
+                                src={fallbackAgent}
+                                alt={player.signatureAgent}
+                                referrerPolicy="no-referrer"
+                                className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-top opacity-85"
+                              />
+                            ) : null}
+
+                            {/* Clean readability gradient keeping face sharp and text crisp */}
+                            <div
+                              className="pointer-events-none absolute inset-0"
+                              style={{
+                                background:
+                                  'linear-gradient(180deg, rgba(6,9,15,0.25) 0%, rgba(6,9,15,0.04) 40%, rgba(6,9,15,0.78) 76%, rgba(6,9,15,0.96) 100%)',
+                              }}
+                              aria-hidden
+                            />
+
+                            {/* Top-right Score Badge overlaid on photo */}
+                            <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 z-10 text-[10px] sm:text-xs font-mono-vct font-bold px-1.5 py-0.5 rounded-[2px] bg-[#06090f]/85 text-emerald-300 border border-emerald-500/50 leading-none">
                               +{cell.points}
                             </span>
-                          </div>
 
-                          <div className="mb-0.5 sm:mb-1">
-                            <PlayerAvatar player={player} size="sm" />
-                          </div>
-                          <span className="font-display text-sm sm:text-lg leading-none text-white uppercase tracking-wide truncate max-w-full drop-shadow">
-                            {player.ign}
-                          </span>
-                          <div className="hidden sm:flex items-center gap-1 text-xs text-slate-200 truncate max-w-full justify-center mt-0.5">
-                            <TeamLogo teamName={player.team} size="xs" />
-                            <span className="truncate">{player.team}</span>
-                          </div>
-                        </div>
-                      </>
+                            {/* Bottom Info overlaid cleanly on photo */}
+                            <div className="absolute inset-x-0 bottom-0 z-10 px-1.5 pb-1.5 pt-3 sm:px-2 sm:pb-2 flex flex-col items-center text-center">
+                              <span className="font-display text-sm sm:text-xl leading-none text-white uppercase tracking-wide truncate max-w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+                                {player.ign}
+                              </span>
+                              <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono-vct text-slate-200 truncate max-w-full justify-center mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+                                <TeamLogo teamName={player.team} size="xs" />
+                                <span className="truncate">{player.team}</span>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()
                     ) : (
                       <div className="flex flex-col items-center justify-center">
                         <span className="text-xs sm:text-sm font-mono-vct font-bold text-slate-300 group-hover:text-white transition-colors uppercase">

@@ -1149,9 +1149,9 @@ export const PLAYERS_2022: Player[] = [
     flexibility: 86,
   },
   {
-    id: 'nozwerr-2022',
+    id: 'nzr-2022',
     name: 'Agustin Ibarra',
-    ign: 'Nozwerr',
+    ign: 'nzr',
     country: 'Argentina',
     countryCode: 'AR',
     team: 'FURIA',
