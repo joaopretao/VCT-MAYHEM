@@ -1,6 +1,7 @@
 import { Player } from '../types';
 import { PLAYERS_DATABASE } from './teamsAndPlayers';
 import { TEAMS_2026 } from './teams2026';
+import { HISTORICAL_PLAYER_COUNTRIES } from './gridPlayerCountries';
 
 export type GridCriterionType = 'team' | 'nationality' | 'achievement';
 
@@ -313,12 +314,14 @@ export const GRID_PLAYERS_DATABASE: Player[] = (() => {
         for (const a of aliases) existingIgns.add(a);
       }
 
+      const countryMeta = HISTORICAL_PLAYER_COUNTRIES[lower];
+
       result.push({
         id: `hist-${teamName.toLowerCase().replace(/[^a-z0-9]/g, '')}-${lower}`,
         ign: cleanIgn,
         name: 'Atleta VCT',
-        country: '',
-        countryCode: '',
+        country: countryMeta?.country || '',
+        countryCode: countryMeta?.countryCode || '',
         team: teamName,
         year: 2024,
         championsYears: [2024],
@@ -464,10 +467,15 @@ export function playerMatchesCriterion(player: Player, criterion: GridCriterion)
       if (targetNat === 'argentina') return playerCountry.includes('argent') || code === 'AR';
       if (targetNat === 'rússia') return playerCountry.includes('rús') || playerCountry.includes('rus') || code === 'RU';
       if (targetNat === 'finlândia') return playerCountry.includes('finl') || code === 'FI';
+      if (targetNat === 'polônia' || targetNat === 'polonia') return playerCountry.includes('pol') || code === 'PL';
+      if (targetNat === 'suécia' || targetNat === 'suecia') return playerCountry.includes('suéc') || playerCountry.includes('suec') || code === 'SE';
       if (targetNat === 'coreia do sul') return playerCountry.includes('coreia') || code === 'KR';
       if (targetNat === 'reino unido') return playerCountry.includes('reino') || code === 'GB';
-      if (targetNat === 'japão') return playerCountry.includes('jap') || code === 'JP';
+      if (targetNat === 'japão' || targetNat === 'japao') return playerCountry.includes('jap') || code === 'JP';
       if (targetNat === 'china') return playerCountry.includes('china') || code === 'CN';
+      if (targetNat === 'indonésia' || targetNat === 'indonesia') return playerCountry.includes('indon') || code === 'ID';
+      if (targetNat === 'filipinas') return playerCountry.includes('filip') || code === 'PH';
+      if (targetNat === 'tailândia' || targetNat === 'tailandia') return playerCountry.includes('tail') || code === 'TH';
       return playerCountry === targetNat;
     }
 
