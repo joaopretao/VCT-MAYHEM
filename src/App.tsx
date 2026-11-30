@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Analytics } from '@vercel/analytics/react';
 import { Navbar, TabId } from './components/Navbar';
 import { HomeScreen } from './components/HomeScreen';
 import { AppBackground, AppBackdropConfig } from './components/AppBackground';
@@ -697,6 +698,15 @@ export default function App() {
 
   const activeViewKey =
     currentTab === 'draft' ? (isTournamentActive ? 'tournament' : 'draft') : currentTab;
+  const analyticsRoutes: Record<string, string> = {
+    home: '/',
+    draft: '/mayhem',
+    tournament: '/mayhem/torneio',
+    grid: '/grid',
+    trivia: '/trivia',
+    history: '/trofeus',
+  };
+  const analyticsRoute = analyticsRoutes[activeViewKey] || '/';
   const prevViewKeyRef = useRef<string>(activeViewKey);
   const [slashTick, setSlashTick] = useState(0);
 
@@ -916,6 +926,11 @@ export default function App() {
           />
         )}
       </Suspense>
+      <Analytics
+        mode={import.meta.env.PROD ? 'production' : 'development'}
+        route={analyticsRoute}
+        path={analyticsRoute}
+      />
     </div>
     </MotionConfig>
   );
