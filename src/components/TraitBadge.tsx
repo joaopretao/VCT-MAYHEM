@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { PlayerTrait } from '../types';
 
 export type TraitMotifType =
@@ -19,6 +19,7 @@ export interface TraitVisualTheme {
   cardBg: string;
   photoRadial: string;
   slotBg: string;
+  innerGlow: string;
   watermark: string;
   shortTag: string;
   rarityLabelPt: string;
@@ -39,16 +40,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'final_boss':
       return {
         accent: '#fbbf24',
-        accentSoft: '#fde68a',
-        border: 'rgba(251, 191, 36, 0.70)',
-        borderHover: '#fbbf24',
-        badgeBg: 'rgba(30, 21, 5, 0.90)',
-        badgeBorder: 'rgba(251, 191, 36, 0.72)',
+        accentSoft: '#fef08a',
+        border: 'rgba(251, 191, 36, 0.78)',
+        borderHover: '#fde047',
+        badgeBg: 'rgba(34, 23, 5, 0.92)',
+        badgeBorder: 'rgba(251, 191, 36, 0.78)',
         cardBg:
-          'linear-gradient(105deg, rgba(28, 20, 6, 0.92) 0%, rgba(16, 13, 8, 0.90) 54%, rgba(251, 191, 36, 0.16) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(251, 191, 36, 0.42) 0%, #090b10 86%)',
+          'linear-gradient(110deg, rgba(48, 33, 6, 0.92) 0%, rgba(22, 16, 7, 0.90) 48%, rgba(251, 191, 36, 0.24) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(251, 191, 36, 0.50) 0%, #140e04 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(36, 25, 7, 0.88) 0%, rgba(12, 11, 10, 0.92) 55%, rgba(251, 191, 36, 0.14) 100%)',
+          'linear-gradient(180deg, rgba(52, 36, 7, 0.90) 0%, rgba(16, 12, 6, 0.92) 55%, rgba(251, 191, 36, 0.22) 100%)',
+        innerGlow:
+          'inset 0 0 22px rgba(251, 191, 36, 0.26), inset 0 0 0 1px rgba(254, 240, 138, 0.20)',
         watermark: 'FINAL BOSS',
         shortTag: 'FINAL BOSS',
         rarityLabelPt: 'Lendária',
@@ -60,16 +63,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'ice_in_the_veins':
       return {
         accent: '#38bdf8',
-        accentSoft: '#bae6fd',
-        border: 'rgba(56, 189, 248, 0.56)',
-        borderHover: '#38bdf8',
-        badgeBg: 'rgba(7, 22, 34, 0.90)',
-        badgeBorder: 'rgba(56, 189, 248, 0.62)',
+        accentSoft: '#e0f2fe',
+        border: 'rgba(125, 211, 252, 0.72)',
+        borderHover: '#7dd3fc',
+        badgeBg: 'rgba(6, 26, 42, 0.92)',
+        badgeBorder: 'rgba(125, 211, 252, 0.72)',
         cardBg:
-          'linear-gradient(105deg, rgba(7, 20, 32, 0.92) 0%, rgba(8, 13, 21, 0.90) 54%, rgba(56, 189, 248, 0.15) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(56, 189, 248, 0.36) 0%, #070b12 86%)',
+          'linear-gradient(115deg, rgba(8, 35, 56, 0.92) 0%, rgba(7, 22, 36, 0.90) 46%, rgba(125, 211, 252, 0.24) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 22%, rgba(125, 211, 252, 0.48) 0%, #061726 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(8, 25, 40, 0.88) 0%, rgba(7, 11, 18, 0.92) 58%, rgba(56, 189, 248, 0.13) 100%)',
+          'linear-gradient(180deg, rgba(10, 42, 66, 0.90) 0%, rgba(7, 20, 34, 0.92) 56%, rgba(125, 211, 252, 0.22) 100%)',
+        innerGlow:
+          'inset 0 0 24px rgba(125, 211, 252, 0.30), inset 0 0 0 1px rgba(224, 242, 254, 0.25)',
         watermark: 'GELADO',
         shortTag: 'GELADO',
         rarityLabelPt: 'Rara',
@@ -81,16 +86,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'first_blood_king':
       return {
         accent: '#ff4655',
-        accentSoft: '#fda4af',
-        border: 'rgba(255, 70, 85, 0.58)',
+        accentSoft: '#fecdd3',
+        border: 'rgba(255, 70, 85, 0.68)',
         borderHover: '#ff4655',
-        badgeBg: 'rgba(34, 9, 14, 0.90)',
-        badgeBorder: 'rgba(255, 70, 85, 0.65)',
+        badgeBg: 'rgba(40, 8, 15, 0.92)',
+        badgeBorder: 'rgba(255, 70, 85, 0.72)',
         cardBg:
-          'linear-gradient(105deg, rgba(32, 9, 15, 0.92) 0%, rgba(13, 10, 16, 0.90) 54%, rgba(255, 70, 85, 0.16) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(255, 70, 85, 0.38) 0%, #070b12 86%)',
+          'linear-gradient(110deg, rgba(46, 10, 18, 0.92) 0%, rgba(19, 9, 15, 0.90) 48%, rgba(255, 70, 85, 0.22) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(255, 70, 85, 0.45) 0%, #16070c 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(38, 10, 16, 0.88) 0%, rgba(10, 10, 16, 0.92) 58%, rgba(255, 70, 85, 0.14) 100%)',
+          'linear-gradient(180deg, rgba(48, 10, 18, 0.90) 0%, rgba(14, 8, 14, 0.92) 56%, rgba(255, 70, 85, 0.20) 100%)',
+        innerGlow:
+          'inset 0 0 20px rgba(255, 70, 85, 0.24), inset 0 0 0 1px rgba(255, 130, 140, 0.16)',
         watermark: 'FIRST BLOOD',
         shortTag: '1ST BLOOD',
         rarityLabelPt: 'Rara',
@@ -102,16 +109,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'natural_synergy':
       return {
         accent: '#10b981',
-        accentSoft: '#6ee7b7',
-        border: 'rgba(16, 185, 129, 0.55)',
-        borderHover: '#10b981',
-        badgeBg: 'rgba(6, 26, 20, 0.90)',
-        badgeBorder: 'rgba(16, 185, 129, 0.62)',
+        accentSoft: '#a7f3d0',
+        border: 'rgba(16, 185, 129, 0.64)',
+        borderHover: '#34d399',
+        badgeBg: 'rgba(5, 30, 22, 0.92)',
+        badgeBorder: 'rgba(16, 185, 129, 0.68)',
         cardBg:
-          'linear-gradient(105deg, rgba(6, 24, 19, 0.92) 0%, rgba(8, 13, 18, 0.90) 54%, rgba(16, 185, 129, 0.14) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(16, 185, 129, 0.35) 0%, #070b12 86%)',
+          'linear-gradient(110deg, rgba(6, 36, 26, 0.92) 0%, rgba(7, 19, 18, 0.90) 48%, rgba(16, 185, 129, 0.21) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(16, 185, 129, 0.42) 0%, #051812 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(6, 29, 22, 0.88) 0%, rgba(7, 12, 17, 0.92) 58%, rgba(16, 185, 129, 0.12) 100%)',
+          'linear-gradient(180deg, rgba(6, 39, 28, 0.90) 0%, rgba(7, 17, 17, 0.92) 56%, rgba(16, 185, 129, 0.19) 100%)',
+        innerGlow:
+          'inset 0 0 20px rgba(16, 185, 129, 0.22), inset 0 0 0 1px rgba(110, 231, 183, 0.16)',
         watermark: 'SINERGIA',
         shortTag: 'SINERGIA',
         rarityLabelPt: 'Rara',
@@ -123,16 +132,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'clutch_master':
       return {
         accent: '#a855f7',
-        accentSoft: '#d8b4fe',
-        border: 'rgba(168, 85, 247, 0.58)',
-        borderHover: '#a855f7',
-        badgeBg: 'rgba(24, 11, 38, 0.90)',
-        badgeBorder: 'rgba(168, 85, 247, 0.64)',
+        accentSoft: '#e9d5ff',
+        border: 'rgba(192, 132, 252, 0.68)',
+        borderHover: '#c084fc',
+        badgeBg: 'rgba(29, 10, 46, 0.92)',
+        badgeBorder: 'rgba(168, 85, 247, 0.72)',
         cardBg:
-          'linear-gradient(105deg, rgba(24, 11, 36, 0.92) 0%, rgba(11, 10, 20, 0.90) 54%, rgba(168, 85, 247, 0.16) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(168, 85, 247, 0.38) 0%, #070b12 86%)',
+          'linear-gradient(110deg, rgba(35, 12, 54, 0.92) 0%, rgba(16, 9, 28, 0.90) 48%, rgba(192, 132, 252, 0.24) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(168, 85, 247, 0.46) 0%, #12071e 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(29, 13, 44, 0.88) 0%, rgba(9, 10, 18, 0.92) 58%, rgba(168, 85, 247, 0.14) 100%)',
+          'linear-gradient(180deg, rgba(40, 14, 60, 0.90) 0%, rgba(13, 9, 24, 0.92) 56%, rgba(168, 85, 247, 0.22) 100%)',
+        innerGlow:
+          'inset 0 0 22px rgba(168, 85, 247, 0.28), inset 0 0 0 1px rgba(216, 180, 254, 0.18)',
         watermark: 'CLUTCH',
         shortTag: 'CLUTCH',
         rarityLabelPt: 'Rara',
@@ -144,16 +155,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'choke_artist':
       return {
         accent: '#f59e0b',
-        accentSoft: '#fcd34d',
-        border: 'rgba(245, 158, 11, 0.48)',
-        borderHover: '#f59e0b',
-        badgeBg: 'rgba(30, 20, 6, 0.92)',
-        badgeBorder: 'rgba(245, 158, 11, 0.55)',
+        accentSoft: '#fde68a',
+        border: 'rgba(245, 158, 11, 0.58)',
+        borderHover: '#fbbf24',
+        badgeBg: 'rgba(33, 20, 5, 0.94)',
+        badgeBorder: 'rgba(245, 158, 11, 0.62)',
         cardBg:
-          'linear-gradient(105deg, rgba(26, 17, 7, 0.92) 0%, rgba(12, 11, 14, 0.92) 56%, rgba(245, 158, 11, 0.10) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(245, 158, 11, 0.28) 0%, #070b12 86%)',
+          'linear-gradient(110deg, rgba(34, 20, 6, 0.92) 0%, rgba(14, 11, 12, 0.92) 52%, rgba(245, 158, 11, 0.16) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(245, 158, 11, 0.34) 0%, #110b05 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(28, 19, 8, 0.88) 0%, rgba(9, 10, 14, 0.94) 60%, rgba(245, 158, 11, 0.09) 100%)',
+          'linear-gradient(180deg, rgba(36, 22, 6, 0.90) 0%, rgba(12, 10, 12, 0.94) 58%, rgba(245, 158, 11, 0.14) 100%)',
+        innerGlow:
+          'inset 0 0 18px rgba(245, 158, 11, 0.20), inset 0 0 0 1px rgba(251, 191, 36, 0.14)',
         watermark: 'PRESSÃO',
         shortTag: 'AMARELÃO',
         rarityLabelPt: 'Risco',
@@ -165,16 +178,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'tilted':
       return {
         accent: '#fb923c',
-        accentSoft: '#fdba74',
-        border: 'rgba(251, 146, 60, 0.50)',
+        accentSoft: '#fed7aa',
+        border: 'rgba(251, 146, 60, 0.62)',
         borderHover: '#fb923c',
-        badgeBg: 'rgba(32, 15, 7, 0.92)',
-        badgeBorder: 'rgba(251, 146, 60, 0.58)',
+        badgeBg: 'rgba(38, 15, 7, 0.94)',
+        badgeBorder: 'rgba(251, 146, 60, 0.66)',
         cardBg:
-          'linear-gradient(105deg, rgba(28, 14, 8, 0.92) 0%, rgba(12, 11, 14, 0.92) 56%, rgba(251, 146, 60, 0.11) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(251, 146, 60, 0.28) 0%, #070b12 86%)',
+          'linear-gradient(110deg, rgba(38, 15, 8, 0.92) 0%, rgba(15, 10, 14, 0.92) 52%, rgba(251, 146, 60, 0.18) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(251, 146, 60, 0.36) 0%, #140806 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(31, 15, 9, 0.88) 0%, rgba(9, 10, 14, 0.94) 60%, rgba(251, 146, 60, 0.09) 100%)',
+          'linear-gradient(180deg, rgba(40, 16, 8, 0.90) 0%, rgba(12, 9, 13, 0.94) 58%, rgba(251, 146, 60, 0.16) 100%)',
+        innerGlow:
+          'inset 0 0 18px rgba(251, 146, 60, 0.22), inset 0 0 0 1px rgba(255, 70, 85, 0.15)',
         watermark: 'TILTADO',
         shortTag: 'TILTADO',
         rarityLabelPt: 'Risco',
@@ -186,16 +201,18 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
     case 'inconsistent':
       return {
         accent: '#94a3b8',
-        accentSoft: '#cbd5e1',
-        border: 'rgba(148, 163, 184, 0.45)',
-        borderHover: '#94a3b8',
-        badgeBg: 'rgba(17, 22, 31, 0.92)',
-        badgeBorder: 'rgba(148, 163, 184, 0.52)',
+        accentSoft: '#e2e8f0',
+        border: 'rgba(148, 163, 184, 0.56)',
+        borderHover: '#cbd5e1',
+        badgeBg: 'rgba(18, 24, 34, 0.94)',
+        badgeBorder: 'rgba(148, 163, 184, 0.60)',
         cardBg:
-          'linear-gradient(105deg, rgba(18, 22, 30, 0.92) 0%, rgba(10, 12, 17, 0.92) 56%, rgba(148, 163, 184, 0.10) 100%)',
-        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(148, 163, 184, 0.26) 0%, #070b12 86%)',
+          'linear-gradient(110deg, rgba(24, 30, 42, 0.92) 0%, rgba(12, 14, 20, 0.92) 52%, rgba(148, 163, 184, 0.16) 100%)',
+        photoRadial: 'radial-gradient(circle at 50% 24%, rgba(148, 163, 184, 0.34) 0%, #0b0e15 86%)',
         slotBg:
-          'linear-gradient(180deg, rgba(20, 25, 34, 0.88) 0%, rgba(8, 11, 16, 0.94) 60%, rgba(148, 163, 184, 0.09) 100%)',
+          'linear-gradient(180deg, rgba(26, 33, 46, 0.90) 0%, rgba(10, 12, 18, 0.94) 58%, rgba(148, 163, 184, 0.15) 100%)',
+        innerGlow:
+          'inset 0 0 18px rgba(148, 163, 184, 0.20), inset 0 0 0 1px rgba(56, 189, 248, 0.14)',
         watermark: 'OSCILA',
         shortTag: 'OSCILA',
         rarityLabelPt: 'Risco',
@@ -212,11 +229,12 @@ export function getTraitVisualTheme(trait: PlayerTrait): TraitVisualTheme {
         accentSoft: accent,
         border: trait.badgeBorder || `${accent}88`,
         borderHover: accent,
-        badgeBg: 'rgba(10, 13, 20, 0.90)',
+        badgeBg: 'rgba(10, 13, 20, 0.92)',
         badgeBorder: trait.badgeBorder || `${accent}88`,
-        cardBg: `linear-gradient(105deg, rgba(10, 13, 20, 0.92) 0%, ${accent}20 100%)`,
+        cardBg: `linear-gradient(110deg, rgba(10, 13, 20, 0.92) 0%, ${accent}26 100%)`,
         photoRadial: `radial-gradient(circle at 50% 24%, ${accent}45 0%, #070b12 86%)`,
-        slotBg: `linear-gradient(180deg, ${accent}24 0%, #070b12 65%, ${accent}14 100%)`,
+        slotBg: `linear-gradient(180deg, ${accent}28 0%, #070b12 65%, ${accent}18 100%)`,
+        innerGlow: `inset 0 0 18px ${accent}33`,
         watermark: getCleanTraitLabel(trait),
         shortTag: getCleanTraitLabel(trait),
         rarityLabelPt: trait.rarity === 'legendary' ? 'Lendária' : isNeg ? 'Risco' : 'Rara',
@@ -259,7 +277,7 @@ export const TraitGlyph: React.FC<{ traitId: string; className?: string; color?:
           <path
             d="M12 2.5L14.8 7.5L20.2 7.2L17.3 12L20.2 16.8L14.8 16.5L12 21.5L9.2 16.5L3.8 16.8L6.7 12L3.8 7.2L9.2 7.5L12 2.5Z"
             fill={color}
-            fillOpacity="0.18"
+            fillOpacity="0.22"
             stroke={color}
             strokeWidth="1.7"
             strokeLinejoin="miter"
@@ -386,20 +404,20 @@ export const TraitGlyph: React.FC<{ traitId: string; className?: string; color?:
 interface TraitCardBackdropProps {
   trait: PlayerTrait;
   variant?: 'banner' | 'slot' | 'compact' | 'modal';
-  side?: 'left' | 'right';
 }
 
 /**
- * VALORANT Agent-Mastery-inspired layered card backdrop:
- * 1) Subtle trait-tinted editorial gradient across the whole card
- * 2) Personality motif (gold brackets, ice facets, crosshair slash, hex grid, clutch beam, or hazard hatch)
- * 3) Slow vertical scrolling stylized trait typography tucked behind the portrait / agent silhouette
+ * Full-card VALORANT Agent-Mastery backdrop (covers 100% of the card surface):
+ * 1) Full-span trait atmospheric gradient
+ * 2) Distinct full-card trait personality layer (frost crystals, royal gold rays, targeting scanline,
+ *    full hex lattice, rising clutch embers, or CRT glitch telemetry for negative traits)
+ * 3) Full-width vertical scrolling Mastery typography behind the character/portrait
  */
 export const TraitCardBackdrop: React.FC<TraitCardBackdropProps> = ({
   trait,
   variant = 'banner',
-  side = 'left',
 }) => {
+  const uid = useId().replace(/:/g, '');
   const theme = getTraitVisualTheme(trait);
 
   const isSlot = variant === 'slot';
@@ -407,145 +425,258 @@ export const TraitCardBackdrop: React.FC<TraitCardBackdropProps> = ({
   const isModal = variant === 'modal';
 
   const watermarkLines = isSlot ? [0, 1, 2, 3] : [0, 1, 2];
+  const repeatedRowText = isSlot
+    ? theme.watermark
+    : `${theme.watermark}   ${theme.watermark}   ${theme.watermark}`;
 
   return (
     <div className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
-      {/* 1. Full-card atmospheric color wash */}
+      {/* 1. Full-card atmospheric color gradient */}
       <div
         className="absolute inset-0"
         style={{ background: isSlot ? theme.slotBg : theme.cardBg }}
       />
 
-      {/* 2. Trait-specific subtle geometric personality motif */}
+      {/* 2. Distinct Full-Card Personality Layer */}
       {theme.motif === 'crown_rays' && (
         <>
           <div
-            className="absolute inset-x-0 top-0 h-[1px]"
-            style={{
-              background: `linear-gradient(90deg, ${theme.accent} 0%, rgba(251,191,36,0.35) 55%, transparent 100%)`,
-            }}
-          />
-          <div
-            className="absolute inset-0 opacity-75"
+            className="absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse at 86% 18%, rgba(251, 191, 36, 0.20) 0%, transparent 58%)',
+                'radial-gradient(ellipse at 50% -10%, rgba(251, 191, 36, 0.28) 0%, rgba(251, 191, 36, 0.06) 52%, transparent 80%)',
             }}
           />
           <svg
-            className="absolute right-1.5 top-1.5 w-6 h-6 opacity-45"
-            viewBox="0 0 24 24"
+            className="absolute inset-0 w-full h-full opacity-[0.18]"
+            preserveAspectRatio="none"
+            viewBox="0 0 360 120"
             fill="none"
           >
-            <path d="M12 2H22V12" stroke={theme.accent} strokeWidth="1.5" />
+            <path
+              d="M180 -10L30 120M180 -10L110 120M180 -10L250 120M180 -10L330 120"
+              stroke="#fde68a"
+              strokeWidth="1.2"
+            />
+            <path d="M0 10H360M0 110H360" stroke="#fbbf24" strokeOpacity="0.45" strokeWidth="0.9" />
           </svg>
+          <div
+            className="absolute inset-y-0 left-0 w-1/2 vct-trait-gold-sweep"
+            style={{
+              background:
+                'linear-gradient(112deg, transparent 15%, rgba(254, 240, 138, 0.22) 48%, rgba(251, 191, 36, 0.28) 54%, transparent 82%)',
+            }}
+          />
         </>
       )}
 
       {theme.motif === 'frost_facets' && (
-        <svg
-          className="absolute inset-0 w-full h-full opacity-[0.14]"
-          preserveAspectRatio="none"
-          viewBox="0 0 240 120"
-          fill="none"
-        >
-          <path d="M150 0L240 52M185 0L240 32M115 120L215 0M170 120L240 42" stroke={theme.accent} strokeWidth="1" />
-          <polygon points="195,8 232,26 218,62 178,42" fill={theme.accent} fillOpacity="0.22" />
-        </svg>
+        <>
+          {/* Full-width frozen crystalline frost surface */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 12% 14%, rgba(224, 242, 254, 0.26) 0%, transparent 40%), radial-gradient(circle at 90% 86%, rgba(125, 211, 252, 0.28) 0%, transparent 45%), radial-gradient(circle at 86% 12%, rgba(224, 242, 254, 0.20) 0%, transparent 36%)',
+            }}
+          />
+          <svg
+            className="absolute inset-0 w-full h-full opacity-[0.26]"
+            preserveAspectRatio="none"
+            viewBox="0 0 360 120"
+            fill="none"
+          >
+            {/* Shattered icy crystal facets spanning left, center and right */}
+            <polygon points="0,0 74,0 44,44 0,32" fill="#e0f2fe" fillOpacity="0.16" />
+            <polygon points="360,0 282,0 318,48 360,36" fill="#bae6fd" fillOpacity="0.18" />
+            <polygon points="360,120 272,120 308,74 360,86" fill="#7dd3fc" fillOpacity="0.18" />
+            <polygon points="0,120 68,120 40,80 0,92" fill="#bae6fd" fillOpacity="0.14" />
+            <path
+              d="M0 24L52 0M18 120L88 42M112 0L168 120M204 120L272 0M286 0L360 58M298 120L360 68"
+              stroke="#e0f2fe"
+              strokeWidth="1"
+              strokeOpacity="0.65"
+            />
+            <path
+              d="M150 26L158 34L150 42L142 34Z M254 74L261 81L254 88L247 81Z M86 78L91 83L86 88L81 83Z"
+              fill="#e0f2fe"
+              fillOpacity="0.55"
+            />
+          </svg>
+          <div
+            className="absolute inset-y-0 left-0 w-2/5 vct-trait-ice-shimmer"
+            style={{
+              background:
+                'linear-gradient(115deg, transparent 10%, rgba(224, 242, 254, 0.26) 46%, rgba(125, 211, 252, 0.20) 56%, transparent 86%)',
+            }}
+          />
+        </>
       )}
 
       {theme.motif === 'crosshair_slash' && (
-        <svg
-          className="absolute inset-0 w-full h-full opacity-[0.16]"
-          preserveAspectRatio="none"
-          viewBox="0 0 240 120"
-          fill="none"
-        >
-          <path d="M180 0L140 120M196 0L156 120" stroke={theme.accent} strokeWidth="1.5" />
-          <path d="M214 14H226V26M226 94V106H214" stroke={theme.accent} strokeWidth="1.4" />
-        </svg>
+        <>
+          <svg
+            className="absolute inset-0 w-full h-full opacity-[0.20]"
+            preserveAspectRatio="none"
+            viewBox="0 0 360 120"
+            fill="none"
+          >
+            <path
+              d="M54 0L14 120M70 0L30 120M268 0L228 120M286 0L246 120"
+              stroke="#ff4655"
+              strokeWidth="1.6"
+            />
+            <path
+              d="M0 60H360"
+              stroke="#ff4655"
+              strokeOpacity="0.35"
+              strokeWidth="1"
+              strokeDasharray="6 6"
+            />
+          </svg>
+          {/* Sweeping tactical targeting laser */}
+          <div
+            className="absolute inset-y-0 left-0 w-[26px] vct-trait-scanline"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(255, 70, 85, 0.32) 50%, transparent 100%)',
+            }}
+          />
+        </>
       )}
 
       {theme.motif === 'hex_mesh' && (
         <svg
-          className="absolute right-0 top-0 h-full w-[58%] opacity-[0.14]"
-          viewBox="0 0 140 120"
-          fill="none"
+          className="absolute inset-0 w-full h-full vct-trait-hex-pulse"
+          aria-hidden="true"
         >
-          <path
-            d="M40 10L62 22V46L40 58L18 46V22L40 10ZM84 10L106 22V46L84 58L62 46V22L84 10ZM62 46L84 58V82L62 94L40 82V58L62 46ZM106 46L128 58V82L106 94L84 82V58L106 46Z"
-            stroke={theme.accent}
-            strokeWidth="1"
-          />
+          <defs>
+            <pattern
+              id={`hex-${uid}`}
+              width="34"
+              height="30"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M17 1L32 9.5V21.5L17 30L2 21.5V9.5L17 1Z"
+                fill="none"
+                stroke="#34d399"
+                strokeWidth="0.9"
+              />
+              <circle cx="17" cy="1" r="1.4" fill="#6ee7b7" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#hex-${uid})`} />
         </svg>
       )}
 
       {theme.motif === 'clutch_beam' && (
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(128deg, transparent 42%, rgba(168,85,247,0.16) 64%, rgba(168,85,247,0.04) 76%, transparent 92%)',
-          }}
-        />
+        <>
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(124deg, rgba(168,85,247,0.14) 0%, transparent 32%, rgba(217,70,239,0.20) 56%, transparent 78%, rgba(168,85,247,0.16) 100%)',
+            }}
+          />
+          <svg
+            className="absolute inset-0 w-full h-full vct-trait-ember-rise"
+            preserveAspectRatio="none"
+            viewBox="0 0 360 120"
+            fill="none"
+          >
+            <path
+              d="M42 96L47 86L52 96L47 104Z M126 78L130 70L134 78L130 85Z M214 92L220 80L226 92L220 102Z M294 68L299 58L304 68L299 76Z M332 98L336 90L340 98L336 104Z"
+              fill="#e879f9"
+              fillOpacity="0.65"
+            />
+            <path
+              d="M84 44L88 36L92 44L88 50Z M178 36L182 28L186 36L182 43Z M264 30L269 22L274 30L269 38Z"
+              fill="#c084fc"
+              fillOpacity="0.55"
+            />
+          </svg>
+        </>
       )}
 
       {theme.motif === 'hazard_stripe' && (
-        <div
-          className="absolute inset-0 opacity-75"
-          style={{
-            backgroundImage: `repeating-linear-gradient(-45deg, transparent 0px, transparent 10px, ${theme.accent}12 10px, ${theme.accent}12 14px)`,
-          }}
-        />
+        <>
+          {/* CRT horizontal scanlines + subtle hazard hatch across the entire card */}
+          <div
+            className="absolute inset-0 opacity-85"
+            style={{
+              backgroundImage: `repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0px, rgba(0, 0, 0, 0.28) 1px, transparent 1px, transparent 3px), repeating-linear-gradient(-45deg, transparent 0px, transparent 14px, ${theme.accent}12 14px, ${theme.accent}12 18px)`,
+            }}
+          />
+          {/* Subtle RGB glitch ghost offset stripes */}
+          <div
+            className="absolute inset-x-0 top-0 h-[3px] vct-trait-glitch-slice"
+            style={{
+              background: `linear-gradient(90deg, transparent 5%, rgba(56,189,248,0.65) 26%, ${theme.accent} 52%, rgba(255,70,85,0.65) 78%, transparent 95%)`,
+            }}
+          />
+        </>
       )}
 
-      {/* 3. Animated vertical-scrolling Mastery watermark behind portrait/agent */}
+      {/* 3. Full-Card Animated Vertical Mastery Typography */}
       <div
-        className={`absolute inset-y-0 overflow-hidden flex flex-col ${
+        className={`absolute inset-0 overflow-hidden flex flex-col items-center justify-start ${
           isSlot
-            ? 'inset-x-0 items-center justify-start opacity-[0.16]'
+            ? 'opacity-[0.20]'
             : isModal
-            ? 'right-2 w-[58%] items-end justify-start opacity-[0.14]'
+            ? 'opacity-[0.16]'
             : isCompact
-            ? 'right-1.5 w-[55%] items-end justify-start opacity-[0.12]'
-            : side === 'right'
-            ? 'left-2 w-[56%] items-start justify-start opacity-[0.15]'
-            : 'right-2 w-[56%] items-end justify-start opacity-[0.16]'
+            ? 'opacity-[0.14]'
+            : 'opacity-[0.19]'
         }`}
       >
         <div
-          className={`flex flex-col ${
+          className={`w-full flex flex-col items-center ${
             isSlot ? 'vct-trait-marquee-y-slow' : 'vct-trait-marquee-y'
           }`}
         >
           {[0, 1].map(copy => (
-            <div key={copy} className="flex flex-col shrink-0">
+            <div
+              key={copy}
+              className={`w-full flex flex-col items-center shrink-0 ${
+                theme.isNegative ? 'vct-trait-glitch-text' : ''
+              }`}
+            >
               {watermarkLines.map(idx => {
                 const outlined = idx % 2 === 1;
+                const strokeColor =
+                  theme.motif === 'frost_facets' ? '#e0f2fe' : theme.accent;
                 return (
                   <span
                     key={`${copy}-${idx}`}
-                    className={`font-display font-bold uppercase whitespace-nowrap tracking-[0.06em] ${
+                    className={`font-display font-bold uppercase whitespace-nowrap tracking-[0.08em] text-center ${
                       isSlot
                         ? 'text-[22px] md:text-[34px] leading-[0.84]'
                         : isModal
                         ? 'text-[34px] leading-[0.84]'
                         : isCompact
-                        ? 'text-[20px] leading-[0.86]'
-                        : 'text-[26px] sm:text-[30px] leading-[0.82]'
+                        ? 'text-[21px] leading-[0.86]'
+                        : 'text-[27px] sm:text-[31px] leading-[0.82]'
                     }`}
                     style={
                       outlined
                         ? {
                             color: 'transparent',
-                            WebkitTextStroke: `1px ${theme.accent}`,
+                            WebkitTextStroke: `1px ${strokeColor}`,
+                            textShadow: theme.isNegative
+                              ? '-2px 0 rgba(56,189,248,0.55), 2px 0 rgba(255,70,85,0.55)'
+                              : undefined,
                           }
                         : {
-                            color: theme.accent,
+                            color:
+                              theme.motif === 'frost_facets' ? '#bae6fd' : theme.accent,
+                            textShadow: theme.isNegative
+                              ? '-2px 0 rgba(56,189,248,0.6), 2px 0 rgba(255,70,85,0.6)'
+                              : undefined,
                           }
                     }
                   >
-                    {theme.watermark}
+                    {repeatedRowText}
                   </span>
                 );
               })}
@@ -553,10 +684,158 @@ export const TraitCardBackdrop: React.FC<TraitCardBackdropProps> = ({
           ))}
         </div>
       </div>
+    </div>
+  );
+};
 
-      {/* Legendary hover sheen sweep */}
-      {theme.isLegendary && !isCompact && (
-        <div className="absolute inset-0 vct-trophy-sheen opacity-60" />
+interface TraitCardOverlayProps {
+  trait: PlayerTrait;
+  variant?: 'banner' | 'slot' | 'compact' | 'modal';
+}
+
+/**
+ * Foreground full-card edge personality overlay (sits over card perimeter & photo edges, pointer-events-none):
+ * - Frost rime & icy corner crystals around ALL 4 corners for "Gelo nas Veias"
+ * - Championship gold 4-corner brackets for "Final Boss"
+ * - Tactical targeting ticks for "First Blood"
+ * - Emerald linked corner dots for "Química Natural"
+ * - Arcane corner flare for "Mestre do Clutch"
+ * - Chromatic glitch tear slice + interference rim for negative traits
+ */
+export const TraitCardOverlay: React.FC<TraitCardOverlayProps> = ({
+  trait,
+  variant = 'banner',
+}) => {
+  const theme = getTraitVisualTheme(trait);
+  const isCompact = variant === 'compact';
+
+  return (
+    <div
+      className="pointer-events-none select-none absolute inset-0 overflow-hidden rounded-[inherit] z-20"
+      style={{ boxShadow: theme.innerGlow }}
+      aria-hidden="true"
+    >
+      {/* FROSTED CORNERS & ICY GLASS RIME (Gelo nas Veias) */}
+      {theme.motif === 'frost_facets' && (
+        <>
+          {/* Top-left frost crystal cluster (wraps right onto the player portrait corner) */}
+          <svg className="absolute top-0 left-0 w-10 h-10 opacity-75" viewBox="0 0 40 40" fill="none">
+            <path d="M0 0H28L16 10L8 20L0 28V0Z" fill="#e0f2fe" fillOpacity="0.24" />
+            <path d="M0 14L14 0M0 24L24 0M6 12L14 14M12 6L14 14" stroke="#e0f2fe" strokeWidth="1.1" />
+          </svg>
+          {/* Top-right frost shard */}
+          <svg className="absolute top-0 right-0 w-10 h-10 opacity-75" viewBox="0 0 40 40" fill="none">
+            <path d="M40 0H12L24 10L32 20L40 28V0Z" fill="#bae6fd" fillOpacity="0.22" />
+            <path d="M40 14L26 0M40 24L16 0M34 12L26 14" stroke="#e0f2fe" strokeWidth="1.1" />
+          </svg>
+          {/* Bottom-right frost shard */}
+          <svg className="absolute bottom-0 right-0 w-9 h-9 opacity-65" viewBox="0 0 36 36" fill="none">
+            <path d="M36 36H12L24 24L36 14V36Z" fill="#7dd3fc" fillOpacity="0.20" />
+            <path d="M36 22L22 36M36 14L14 36" stroke="#e0f2fe" strokeWidth="1" />
+          </svg>
+          {/* Bottom-left frost rim */}
+          <svg className="absolute bottom-0 left-0 w-8 h-8 opacity-60" viewBox="0 0 32 32" fill="none">
+            <path d="M0 32H20L10 22L0 14V32Z" fill="#bae6fd" fillOpacity="0.18" />
+            <path d="M0 20L12 32" stroke="#e0f2fe" strokeWidth="1" />
+          </svg>
+        </>
+      )}
+
+      {/* GOLD CHAMPIONSHIP CORNERS (Final Boss) */}
+      {theme.motif === 'crown_rays' && (
+        <>
+          <div
+            className="absolute inset-x-0 top-0 h-[1.5px]"
+            style={{
+              background:
+                'linear-gradient(90deg, #fbbf24 0%, #fef08a 45%, rgba(251,191,36,0.35) 100%)',
+            }}
+          />
+          <svg className="absolute top-1 left-1 w-3.5 h-3.5 opacity-90" viewBox="0 0 14 14" fill="none">
+            <path d="M1 10V1H10" stroke="#fef08a" strokeWidth="1.6" />
+          </svg>
+          <svg className="absolute top-1 right-1 w-3.5 h-3.5 opacity-90" viewBox="0 0 14 14" fill="none">
+            <path d="M4 1H13V10" stroke="#fef08a" strokeWidth="1.6" />
+          </svg>
+          <svg className="absolute bottom-1 left-1 w-3.5 h-3.5 opacity-75" viewBox="0 0 14 14" fill="none">
+            <path d="M1 4V13H10" stroke="#fbbf24" strokeWidth="1.5" />
+          </svg>
+          <svg className="absolute bottom-1 right-1 w-3.5 h-3.5 opacity-75" viewBox="0 0 14 14" fill="none">
+            <path d="M4 13H13V4" stroke="#fbbf24" strokeWidth="1.5" />
+          </svg>
+        </>
+      )}
+
+      {/* TACTICAL TARGETING CORNERS (First Blood King) */}
+      {theme.motif === 'crosshair_slash' && (
+        <>
+          <svg className="absolute top-1 right-1 w-4 h-4 opacity-80" viewBox="0 0 16 16" fill="none">
+            <path d="M6 1H15V10" stroke="#ff4655" strokeWidth="1.6" />
+          </svg>
+          <svg className="absolute bottom-1 right-1 w-4 h-4 opacity-70" viewBox="0 0 16 16" fill="none">
+            <path d="M6 15H15V6" stroke="#ff4655" strokeWidth="1.6" />
+          </svg>
+          {!isCompact && (
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-[#ff4655]/80" />
+          )}
+        </>
+      )}
+
+      {/* EMERALD SYNERGY CORNERS (Química Natural) */}
+      {theme.motif === 'hex_mesh' && (
+        <>
+          <div className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rotate-45 bg-emerald-300/80" />
+          <div className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rotate-45 bg-emerald-400/70" />
+          <div
+            className="absolute inset-x-0 bottom-0 h-[1px]"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(16,185,129,0.75) 0%, rgba(16,185,129,0.2) 60%, rgba(16,185,129,0.65) 100%)',
+            }}
+          />
+        </>
+      )}
+
+      {/* ARCANE PURPLE CORNERS (Mestre do Clutch) */}
+      {theme.motif === 'clutch_beam' && (
+        <>
+          <div
+            className="absolute inset-x-0 top-0 h-[1px]"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(168,85,247,0.85) 0%, rgba(232,121,249,0.45) 55%, transparent 100%)',
+            }}
+          />
+          <svg className="absolute bottom-1 right-1 w-4 h-4 opacity-80" viewBox="0 0 16 16" fill="none">
+            <path d="M15 5V15H5" stroke="#e879f9" strokeWidth="1.5" />
+          </svg>
+        </>
+      )}
+
+      {/* GLITCH INTERFERENCE OVERLAY (Negative Traits: Amarelão / Tiltado / Inconsistente) */}
+      {theme.motif === 'hazard_stripe' && (
+        <>
+          {/* Chromatic top & bottom glitch edge split */}
+          <div
+            className="absolute inset-x-0 top-0 h-[1.5px] opacity-75"
+            style={{
+              background: `linear-gradient(90deg, rgba(56,189,248,0.75) 0%, ${theme.accent} 45%, rgba(255,70,85,0.75) 100%)`,
+            }}
+          />
+          {/* Animated horizontal glitch tear flashing across the full card */}
+          <div
+            className="absolute inset-x-0 top-0 h-[2px] vct-trait-glitch-slice"
+            style={{
+              background: `linear-gradient(90deg, rgba(56,189,248,0.85) 0%, rgba(255,255,255,0.7) 25%, transparent 48%, ${theme.accent} 70%, rgba(255,70,85,0.85) 100%)`,
+            }}
+          />
+          <div
+            className="absolute inset-x-0 bottom-0 h-[1.5px] opacity-65"
+            style={{
+              background: `linear-gradient(90deg, rgba(255,70,85,0.65) 0%, transparent 40%, ${theme.accent} 78%, rgba(56,189,248,0.7) 100%)`,
+            }}
+          />
+        </>
       )}
     </div>
   );
@@ -624,6 +903,7 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
         style={{ borderColor: theme.border }}
       >
         <TraitCardBackdrop trait={trait} variant="modal" />
+        <TraitCardOverlay trait={trait} variant="modal" />
         <div
           className="absolute inset-y-0 left-0 w-[3px] z-20"
           style={{ backgroundColor: theme.accent }}
@@ -633,7 +913,7 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
           className="pointer-events-none absolute inset-0 z-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.78) 62%, rgba(6,10,17,0.45) 100%)',
+              'linear-gradient(90deg, rgba(6,10,17,0.88) 0%, rgba(6,10,17,0.70) 58%, rgba(6,10,17,0.38) 100%)',
           }}
           aria-hidden
         />
@@ -697,7 +977,9 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
   if (compact) {
     return (
       <span
-        className="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-[2px] border font-mono-vct text-[10px] font-bold uppercase tracking-wider leading-none shrink-0 cursor-help shadow-sm"
+        className={`inline-flex items-center gap-1 px-1.5 py-[2px] rounded-[2px] border font-mono-vct text-[10px] font-bold uppercase tracking-wider leading-none shrink-0 cursor-help shadow-sm ${
+          theme.isNegative ? 'vct-trait-glitch-text' : ''
+        }`}
         style={{
           color: theme.accentSoft,
           backgroundColor: theme.badgeBg,

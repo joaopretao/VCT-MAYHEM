@@ -304,6 +304,42 @@
     will-change: transform;
   }
 
+  /* Per-trait full-card personality effects (GPU-composited, calibrated subtlety) */
+  .vct-trait-ice-shimmer {
+    animation: vct-trait-sweep 5.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .vct-trait-gold-sweep {
+    animation: vct-trait-sweep 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .vct-trait-scanline {
+    animation: vct-trait-scan-x 3.8s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .vct-trait-ember-rise {
+    animation: vct-trait-ember-y 4.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .vct-trait-hex-pulse {
+    animation: vct-trait-soft-breathe 3.8s ease-in-out infinite;
+    will-change: opacity;
+  }
+
+  .vct-trait-glitch-text {
+    animation: vct-trait-glitch-jitter 3.2s steps(2, end) infinite;
+    will-change: transform, opacity;
+  }
+
+  .vct-trait-glitch-slice {
+    animation: vct-trait-glitch-bar 2.9s steps(1, end) infinite;
+    will-change: transform, opacity;
+  }
+
   /* Live simulation per-round player reactions (paired A/B keyframes so consecutive rounds re-trigger smoothly with zero DOM remount) */
   .vct-react-good-a {
     animation: vct-react-good-a 0.36s cubic-bezier(0.22, 1, 0.36, 1);
@@ -379,6 +415,108 @@
   }
   100% {
     transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes vct-trait-sweep {
+  0%, 58% {
+    transform: translate3d(-135%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  68% {
+    opacity: 0.9;
+  }
+  96% {
+    transform: translate3d(210%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(210%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes vct-trait-scan-x {
+  0%, 100% {
+    transform: translate3d(-12%, 0, 0);
+    opacity: 0.15;
+  }
+  50% {
+    transform: translate3d(105%, 0, 0);
+    opacity: 0.55;
+  }
+}
+
+@keyframes vct-trait-ember-y {
+  0% {
+    transform: translate3d(0, 18%, 0);
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(0, -24%, 0);
+    opacity: 0.12;
+  }
+}
+
+@keyframes vct-trait-soft-breathe {
+  0%, 100% {
+    opacity: 0.14;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+@keyframes vct-trait-glitch-jitter {
+  0%, 82%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(-3px, 1px, 0) skewX(-4deg);
+    opacity: 0.85;
+  }
+  87% {
+    transform: translate3d(3px, -1px, 0) skewX(3deg);
+    opacity: 0.95;
+  }
+  90% {
+    transform: translate3d(-2px, 0, 0);
+    opacity: 0.78;
+  }
+  93% {
+    transform: translate3d(2px, 1px, 0);
+    opacity: 0.92;
+  }
+}
+
+@keyframes vct-trait-glitch-bar {
+  0%, 76%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  78% {
+    transform: translate3d(-4px, 14px, 0);
+    opacity: 0.55;
+  }
+  81% {
+    transform: translate3d(6px, 38px, 0);
+    opacity: 0.42;
+  }
+  84% {
+    transform: translate3d(-2px, 24px, 0);
+    opacity: 0;
+  }
+  91% {
+    transform: translate3d(4px, 48px, 0);
+    opacity: 0.5;
+  }
+  94% {
+    transform: translate3d(0, 10px, 0);
+    opacity: 0;
   }
 }
 

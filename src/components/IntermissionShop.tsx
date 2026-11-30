@@ -28,7 +28,7 @@ import {
 import { playLockSound, playRerollSound } from '../utils/audio';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountryFlag } from './CountryFlag';
-import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { MayhemBonusIconSvg } from './MayhemBonusChip';
 
 interface IntermissionShopProps {
@@ -141,7 +141,12 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                   style={{ backgroundColor: traitTheme ? traitTheme.accent : roleColor }}
                   aria-hidden
                 />
-                {player.trait && <TraitCardBackdrop trait={player.trait} variant="banner" />}
+                {player.trait && (
+                  <>
+                    <TraitCardBackdrop trait={player.trait} variant="banner" />
+                    <TraitCardOverlay trait={player.trait} variant="banner" />
+                  </>
+                )}
                 {agentPortrait && (
                   <img
                     src={agentPortrait}
@@ -157,7 +162,7 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background: traitTheme
-                      ? 'linear-gradient(90deg, rgba(6,10,17,0.88) 0%, rgba(6,10,17,0.58) 56%, rgba(6,10,17,0.22) 100%)'
+                      ? 'linear-gradient(90deg, rgba(6,10,17,0.72) 0%, rgba(6,10,17,0.42) 56%, rgba(6,10,17,0.14) 100%)'
                       : 'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 60%, rgba(6,10,17,0.38) 100%)',
                   }}
                   aria-hidden

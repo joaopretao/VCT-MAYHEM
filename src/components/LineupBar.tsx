@@ -12,7 +12,7 @@ import { calculateTeamStats } from '../utils/simulation';
 import { playSelectSound, playRosterCompleteSound, playRerollSound } from '../utils/audio';
 import { RoleEmblem } from './RoleEmblem';
 import { TeamLogo } from './TeamLogo';
-import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { CountryFlag } from './CountryFlag';
 import { TeamCrest, DEFAULT_TEAM_IDENTITY } from './TeamCrest';
 import { MayhemBonusChip } from './MayhemBonusChip';
@@ -495,6 +495,14 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                   : 'bg-[#070b12]/70 border-white/[0.09]'
               }`}
             >
+              {/* Full-slot Mastery Trait Backdrop & Foreground Edge Overlay */}
+              {slotTrait && (
+                <>
+                  <TraitCardBackdrop trait={slotTrait} variant="slot" />
+                  <TraitCardOverlay trait={slotTrait} variant="slot" />
+                </>
+              )}
+
               {/* One-shot metallic lock-in flash when a player locks into this slot */}
               {lockedPlayer && (
                 <div
@@ -565,10 +573,8 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                 ) : null}
               </div>
 
-              {/* Sticker Portrait Frame with Mastery Trait Backdrop & Animated Agent Lock-In */}
-              <div className="relative flex-1 min-h-0 flex items-end justify-center overflow-hidden">
-                {slotTrait && <TraitCardBackdrop trait={slotTrait} variant="slot" />}
-
+              {/* Sticker Portrait Frame with Animated Agent Lock-In */}
+              <div className="relative z-10 flex-1 min-h-0 flex items-end justify-center overflow-hidden">
                 <AnimatePresence mode="popLayout">
                   {activePlayer && fallbackAgentUrl && (
                     <motion.img
@@ -699,7 +705,18 @@ export const LineupBar: React.FC<LineupBarProps> = ({
               </div>
 
               {/* Bottom Sticker Nameplate */}
-              <div className="relative z-20 h-6 md:h-12 px-1 md:px-2.5 bg-[#090c11] border-t border-white/[0.08] flex flex-col justify-center shrink-0">
+              <div
+                className={`relative z-20 h-6 md:h-12 px-1 md:px-2.5 border-t flex flex-col justify-center shrink-0 ${
+                  lockedPlayer && traitTheme
+                    ? 'bg-[#070a10]/82'
+                    : 'bg-[#090c11] border-white/[0.08]'
+                }`}
+                style={
+                  lockedPlayer && traitTheme
+                    ? { borderTopColor: traitTheme.border }
+                    : undefined
+                }
+              >
                 {activePlayer ? (
                   <div className="flex items-center justify-center md:justify-between gap-1 md:gap-2">
                     <div className="min-w-0">

@@ -5,7 +5,7 @@ import { ROLE_NAMES_PT, ROLE_COLORS } from '../data/roleIcons';
 import { AGENT_FULL_PORTRAITS, AGENT_ICONS } from '../data/agentIcons';
 import { getPlayerPhotoUrl } from '../data/playerPhotos';
 import { TeamLogo } from './TeamLogo';
-import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { RoleEmblem } from './RoleEmblem';
 import { CountryFlag } from './CountryFlag';
 import { LineupBar } from './LineupBar';
@@ -346,6 +346,12 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                           }
                           className={`group/player relative h-[68px] rounded-[4px] border overflow-hidden flex items-stretch transition-all duration-150 outline-none ${rowCls}`}
                         >
+                          {showTraitVisual && player.trait && (
+                            <>
+                              <TraitCardBackdrop trait={player.trait} variant="banner" />
+                              <TraitCardOverlay trait={player.trait} variant="banner" />
+                            </>
+                          )}
                           {drafted && <div className="vct-sheen-once z-30" aria-hidden />}
                           {/* Left 3px Accent Edge */}
                           <div
@@ -356,7 +362,7 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
 
                           {/* Flush Outer-Left Player Photo Square */}
                           <div
-                            className="relative w-[62px] sm:w-[66px] h-full shrink-0 border-r border-white/12 overflow-hidden flex items-center justify-center"
+                            className="relative z-10 w-[62px] sm:w-[66px] h-full shrink-0 border-r border-white/12 overflow-hidden flex items-center justify-center"
                             style={{
                               background: traitTheme
                                 ? traitTheme.photoRadial
@@ -392,12 +398,8 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                             />
                           </div>
 
-                          {/* Wide Banner with Mastery Trait Backdrop + Crisp Agent in Background */}
-                          <div className="relative flex-1 min-w-0 px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 overflow-hidden">
-                            {showTraitVisual && player.trait && (
-                              <TraitCardBackdrop trait={player.trait} variant="banner" />
-                            )}
-
+                          {/* Wide Banner with Crisp Agent in Background */}
+                          <div className="relative z-10 flex-1 min-w-0 px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 overflow-hidden">
                             {agentPortrait && (
                               <img
                                 src={agentPortrait}
@@ -419,7 +421,7 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                               className="pointer-events-none absolute inset-0"
                               style={{
                                 background: traitTheme
-                                  ? 'linear-gradient(90deg, rgba(6,10,17,0.88) 0%, rgba(6,10,17,0.56) 54%, rgba(6,10,17,0.18) 100%)'
+                                  ? 'linear-gradient(90deg, rgba(6,10,17,0.72) 0%, rgba(6,10,17,0.40) 52%, rgba(6,10,17,0.12) 100%)'
                                   : 'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.68) 60%, rgba(6,10,17,0.28) 100%)',
                               }}
                               aria-hidden

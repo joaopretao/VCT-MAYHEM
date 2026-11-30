@@ -45,7 +45,7 @@ import { CountryFlag } from './CountryFlag';
 import { RoleEmblem } from './RoleEmblem';
 import { TeamLogo } from './TeamLogo';
 import { TeamCrest } from './TeamCrest';
-import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { MayhemBonusChip } from './MayhemBonusChip';
 import { Badge, PrimaryButton } from './ui';
 
@@ -210,6 +210,14 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
           : undefined,
       }}
     >
+      {/* Full-card Mastery Trait Backdrop & Edge Overlay */}
+      {isLeft && player?.trait && (
+        <>
+          <TraitCardBackdrop trait={player.trait} variant="banner" />
+          <TraitCardOverlay trait={player.trait} variant="banner" />
+        </>
+      )}
+
       {/* Accent edge bar */}
       <div
         className={`absolute inset-y-0 w-[3px] z-20 ${isLeft ? 'left-0' : 'right-0'}`}
@@ -228,16 +236,12 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
         />
       )}
 
-      {/* BANNER WITH MASTERY TRAIT BACKDROP + AGENT IN THE BACKGROUND */}
+      {/* BANNER WITH AGENT IN THE BACKGROUND */}
       <div
-        className={`relative flex-1 min-w-0 overflow-hidden flex flex-col justify-center px-3 xl:px-3.5 ${
+        className={`relative z-10 flex-1 min-w-0 overflow-hidden flex flex-col justify-center px-3 xl:px-3.5 ${
           isLeft ? 'text-left' : 'text-right'
         }`}
       >
-        {isLeft && player?.trait && (
-          <TraitCardBackdrop trait={player.trait} variant="banner" side={side} />
-        )}
-
         {/* Crisp Agent Artwork in Background ("Boneco no fundo", no blur) — slides in 60ms after card */}
         {agentPortrait && (
           <motion.img
@@ -260,7 +264,7 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
           style={{
             background: isLeft
               ? traitTheme
-                ? `linear-gradient(90deg, rgba(7,10,16,0.88) 0%, rgba(7,10,16,0.52) 52%, ${traitTheme.accent}18 100%)`
+                ? `linear-gradient(90deg, rgba(7,10,16,0.72) 0%, rgba(7,10,16,0.38) 52%, ${traitTheme.accent}16 100%)`
                 : `linear-gradient(90deg, rgba(7,10,16,0.90) 0%, rgba(7,10,16,0.62) 55%, ${teamColor}22 100%)`
               : `linear-gradient(270deg, rgba(7,10,16,0.90) 0%, rgba(7,10,16,0.62) 55%, ${teamColor}22 100%)`,
           }}
