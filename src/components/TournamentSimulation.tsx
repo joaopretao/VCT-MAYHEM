@@ -891,18 +891,37 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
       {/* TOP FULL-WIDTH SCOREBOARD (Shown during Live Series; Pre-Series uses unified Broadcast Header) */}
       {!isPreSeriesPrep && (
       <Card padding="none" className="p-2.5 md:p-4 w-full">
-        {/* Small Stage & Format Labels */}
-        <div className="flex items-center justify-center gap-2 mb-2 md:mb-3 flex-wrap">
-          <Badge tone={series.stage === 'finals' ? 'gold' : 'red'}>{series.stageTitle}</Badge>
-          <Badge tone="neutral">MD{series.bestOf}</Badge>
-          <Badge tone="cyan">
-            Postura: {TACTICAL_STANCES.find(s => s.id === selectedStance)?.label || 'Equilibrada'}
-          </Badge>
+        {/* Clean Broadcast Stage & Status Strip */}
+        <div className="flex items-center justify-center gap-x-2.5 gap-y-1 mb-2.5 md:mb-3 pb-2 border-b border-white/[0.07] flex-wrap font-mono-vct text-[11px] uppercase tracking-[0.11em]">
+          <span className="inline-flex items-center gap-1.5 font-bold text-white">
+            <span
+              className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${
+                series.stage === 'finals' ? 'bg-[#e2b714]' : 'bg-[#ff4655]'
+              }`}
+              aria-hidden
+            />
+            {series.stageTitle}
+          </span>
+          <span className="text-white/20 select-none" aria-hidden>|</span>
+          <span className="text-slate-300 font-semibold">MD{series.bestOf}</span>
+          <span className="text-white/20 select-none" aria-hidden>|</span>
+          <span className="text-slate-400">
+            Postura{' '}
+            <strong className="text-[#38bdf8] font-bold">
+              {TACTICAL_STANCES.find(s => s.id === selectedStance)?.label || 'Equilibrada'}
+            </strong>
+          </span>
           {activeSeriesBuff !== 'none' && (
-            <Badge tone="gold">Preparo ativo</Badge>
+            <>
+              <span className="text-white/20 select-none" aria-hidden>|</span>
+              <span className="text-[#fde047] font-bold">Preparo ativo</span>
+            </>
           )}
           {lostPreviousMapInSeries && selectedBonuses.some(b => b.id === 'folego') && (
-            <Badge tone="gold">Fôlego ativo (+3)</Badge>
+            <>
+              <span className="text-white/20 select-none" aria-hidden>|</span>
+              <span className="text-[#fde047] font-bold">Fôlego ativo (+3)</span>
+            </>
           )}
         </div>
 
@@ -1165,7 +1184,7 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                     agentOpacityCls = 'opacity-70';
                     reactionBadge = {
                       label: 'Clutch',
-                      cls: 'bg-[#e2b714]/20 border-[#e2b714]/55 text-[#fde047]',
+                      cls: 'text-[#fde047]',
                     };
                   } else if (reaction === 'good') {
                     rowBorderCls =
@@ -1174,7 +1193,7 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                     agentOpacityCls = 'opacity-65';
                     reactionBadge = {
                       label: 'Impacto',
-                      cls: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200',
+                      cls: 'text-emerald-400',
                     };
                   } else if (reaction === 'mistake') {
                     rowBorderCls = 'border-rose-500/60 bg-[#170b10]/90';
@@ -1187,7 +1206,7 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                     agentOpacityCls = 'opacity-20 grayscale';
                     reactionBadge = {
                       label: 'Pressão',
-                      cls: 'bg-rose-500/20 border-rose-500/50 text-rose-200',
+                      cls: 'text-rose-400',
                     };
                   }
 
@@ -1265,13 +1284,18 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                         </div>
                       </div>
 
-                      <div className="relative z-10 flex flex-col items-end shrink-0">
+                      <div className="relative z-10 flex items-center gap-1.5 shrink-0">
                         {reactionBadge && (
-                          <span
-                            className={`font-mono-vct text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border mb-0.5 ${reactionBadge.cls}`}
-                          >
-                            {reactionBadge.label}
-                          </span>
+                          <>
+                            <span
+                              className={`font-mono-vct text-[9px] font-bold uppercase tracking-wider ${reactionBadge.cls}`}
+                            >
+                              {reactionBadge.label}
+                            </span>
+                            <span className="text-white/25 text-[9px] select-none" aria-hidden>
+                              ·
+                            </span>
+                          </>
                         )}
                         <span
                           className="font-mono-vct text-[10px] font-bold uppercase tracking-wider"
@@ -1294,17 +1318,25 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
             {/* Distinct Map Score & Decisive Moments Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-white/10">
               <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono-vct text-xs font-bold uppercase tracking-wider text-[#e2b714]">
-                    Mapa {Math.min(series.bestOf, series.currentMapIndex + 1)}: {currentMap.mapName}
+                <div className="flex items-center gap-2.5 flex-wrap font-mono-vct text-xs uppercase tracking-wider">
+                  <span className="font-bold text-[#e2b714]">
+                    Mapa {Math.min(series.bestOf, series.currentMapIndex + 1)} · {currentMap.mapName}
                   </span>
+                  <span className="text-white/20 select-none" aria-hidden>|</span>
                   {isCurrentMapEnded ? (
-                    <Badge tone={currentMap.playerWon ? 'green' : 'red'}>
-                      Mapa (Rounds): {currentMap.playerScore}–{currentMap.opponentScore}{' '}
-                      {currentMap.playerWon ? '· Vitória' : '· Derrota'}
-                    </Badge>
+                    <span className="inline-flex items-center gap-1.5 font-bold">
+                      <span className="text-white tabular-nums">
+                        {currentMap.playerScore}–{currentMap.opponentScore}
+                      </span>
+                      <span className={currentMap.playerWon ? 'text-emerald-400' : 'text-rose-400'}>
+                        {currentMap.playerWon ? 'Vitória' : 'Derrota'}
+                      </span>
+                    </span>
                   ) : (
-                    <Badge tone="gold">Mapa em andamento</Badge>
+                    <span className="inline-flex items-center gap-1.5 text-slate-300 font-semibold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#e2b714] animate-pulse" aria-hidden />
+                      Em andamento
+                    </span>
                   )}
                 </div>
 
@@ -1317,29 +1349,32 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                 </h3>
               </div>
 
-              {/* Numbered 1 to 5 Decisive Moment Pips */}
+              {/* Numbered 1 to 5 Decisive Moment Pips (Solid dark HUD tiles) */}
               <div className="flex items-center gap-1.5 shrink-0">
                 {Array.from({ length: 5 }).map((_, sIdx) => {
                   const ev = revealedEvents[sIdx];
-                  let symbol = '•';
-                  let pillClass = 'bg-[#0b0e14] border-white/10 text-slate-400';
+                  let symbol = '·';
+                  let tileCls = 'bg-[#070b12] border-white/[0.08] border-b-white/15 text-slate-500';
+                  let symCls = 'text-slate-600';
                   if (ev) {
                     if (ev.type === 'win') {
                       symbol = '✓';
-                      pillClass = 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300';
+                      tileCls = 'bg-[#070b12] border-white/[0.10] border-b-emerald-400 text-slate-200';
+                      symCls = 'text-emerald-400';
                     } else {
                       symbol = '✗';
-                      pillClass = 'bg-rose-500/20 border-rose-500/50 text-rose-300';
+                      tileCls = 'bg-[#070b12] border-white/[0.10] border-b-rose-500 text-slate-200';
+                      symCls = 'text-rose-400';
                     }
                   }
                   return (
                     <div
                       key={sIdx}
-                      className={`px-2.5 py-1.5 rounded-[3px] border font-mono-vct text-xs font-bold flex items-center gap-1 ${pillClass}`}
+                      className={`px-2.5 py-1.5 rounded-[2px] border border-b-2 font-mono-vct text-xs font-bold flex items-center gap-1 ${tileCls}`}
                       title={`Momento decisivo ${sIdx + 1}`}
                     >
                       <span className="text-slate-400">{sIdx + 1}</span>
-                      <span>{symbol}</span>
+                      <span className={symCls}>{symbol}</span>
                     </div>
                   );
                 })}
@@ -1359,15 +1394,17 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
               return (
                 <div
                   id="round-progression-track"
-                  className="mb-3.5 p-2.5 sm:p-3 rounded-[3px] bg-[#090c11] border border-white/10"
+                  className="mb-3.5 p-2.5 sm:p-3 rounded-[3px] bg-[#06090f] border border-white/[0.08]"
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="font-mono-vct text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                      Evolução do Placar · {currentMap.mapName}
+                    <span className="font-mono-vct text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Evolução do Placar · <span className="text-slate-200">{currentMap.mapName}</span>
                     </span>
-                    <span className="font-mono-vct text-xs font-bold text-white">
+                    <span className="font-mono-vct text-xs font-bold text-white tabular-nums">
                       {trackSteps[trackSteps.length - 1].pScore}–{trackSteps[trackSteps.length - 1].oScore}
-                      {isCurrentMapEnded ? ' Final' : ' Parcial'}
+                      <span className="text-slate-400 font-medium">
+                        {isCurrentMapEnded ? ' · Final' : ' · Parcial'}
+                      </span>
                     </span>
                   </div>
 
@@ -1377,21 +1414,28 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                       const isLast = idx === totalNodes - 1;
                       const isCurrentHead = idx === trackSteps.length - 1;
                       const chipCls = !step
-                        ? 'bg-[#0d1118] border-white/10 text-slate-500 border-dashed'
+                        ? 'bg-[#080c13] border-white/[0.07] border-b-white/10 text-slate-600 border-dashed'
                         : step.type === 'start'
-                        ? 'bg-[#11151d] border-white/20 text-slate-200'
+                        ? 'bg-[#0c111b] border-white/[0.10] border-b-white/30 text-slate-200'
                         : step.type === 'win'
-                        ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
-                        : 'bg-rose-500/15 border-rose-500/50 text-rose-300';
+                        ? 'bg-[#0a1019] border-white/[0.10] border-b-emerald-400 text-white'
+                        : 'bg-[#0a1019] border-white/[0.10] border-b-rose-500 text-white';
+                      const labelCls = !step
+                        ? 'text-slate-600'
+                        : step.type === 'start'
+                        ? 'text-slate-400'
+                        : step.type === 'win'
+                        ? 'text-emerald-400'
+                        : 'text-rose-400';
 
                       return (
                         <React.Fragment key={idx}>
                           <div
-                            className={`px-2 py-1 rounded-[3px] border font-mono-vct text-xs flex flex-col items-center min-w-[50px] shrink-0 transition-all ${chipCls} ${
-                              isCurrentHead ? 'ring-1 ring-white/40' : ''
+                            className={`px-2 py-1 rounded-[2px] border border-b-2 font-mono-vct text-xs flex flex-col items-center min-w-[52px] shrink-0 transition-all ${chipCls} ${
+                              isCurrentHead ? 'ring-1 ring-white/25' : ''
                             }`}
                           >
-                            <span className="text-[10px] opacity-80 leading-none">
+                            <span className={`text-[10px] font-bold leading-none ${labelCls}`}>
                               {step ? step.label : `#${idx}`}
                             </span>
                             <span className="font-bold leading-tight mt-0.5 tabular-nums">
@@ -1400,12 +1444,12 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                           </div>
                           {!isLast && (
                             <div
-                              className={`h-[2px] flex-1 min-w-[10px] rounded-full ${
+                              className={`h-[1.5px] flex-1 min-w-[10px] ${
                                 trackSteps[idx + 1]
                                   ? trackSteps[idx + 1].type === 'win'
-                                    ? 'bg-emerald-400/70'
-                                    : 'bg-rose-400/70'
-                                  : 'bg-white/10'
+                                    ? 'bg-emerald-400/55'
+                                    : 'bg-rose-500/55'
+                                  : 'bg-white/[0.08]'
                               }`}
                               aria-hidden
                             />
@@ -1418,8 +1462,8 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
               );
             })()}
 
-            {/* Event Cards Timeline (3px left accent bar + subtle ~8% tinted background) */}
-            <div className="flex flex-col gap-3">
+            {/* Event Cards Timeline (Clean dark HUD rows with crisp 3px accent edge) */}
+            <div className="flex flex-col gap-2.5">
               {revealedEvents.map((event, eIdx) => {
                 const isWin = event.type === 'win';
                 const tagMatch = event.text.match(/^(\[[A-ZÀ-Ú\s]+\])\s*(.*)$/);
@@ -1432,29 +1476,34 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                     initial={{ opacity: 0, x: -14 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.2, ease: 'easeOut' }}
-                    className={`rounded-[3px] border border-white/10 border-l-[3px] p-3.5 ${
-                      isWin
-                        ? 'border-l-emerald-400 bg-emerald-500/[0.08]'
-                        : 'border-l-rose-400 bg-rose-500/[0.08]'
+                    className={`rounded-[3px] bg-[#070b12]/90 border border-white/[0.08] border-l-[3px] px-3.5 py-3 ${
+                      isWin ? 'border-l-emerald-400' : 'border-l-rose-500'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className={`font-mono-vct text-xs font-bold uppercase ${
-                            isWin ? 'text-emerald-300' : 'text-rose-300'
+                          className={`font-mono-vct text-[11px] font-bold uppercase tracking-wider ${
+                            isWin ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
                           #{eIdx + 1} · {event.situationTitle || (isWin ? 'Ponto conquistado' : 'Ponto adversário')}
                         </span>
-                        {traitTag && <Badge tone="gold">{traitTag}</Badge>}
+                        {traitTag && (
+                          <>
+                            <span className="text-white/20 text-[11px] select-none" aria-hidden>·</span>
+                            <span className="font-mono-vct text-[10px] font-bold uppercase tracking-wider text-[#fde047]">
+                              {traitTag}
+                            </span>
+                          </>
+                        )}
                       </div>
-                      <span className="font-mono-vct text-xs text-slate-300">
+                      <span className="font-mono-vct text-[11px] text-slate-400 tabular-nums">
                         Round {event.roundNumber}
                       </span>
                     </div>
 
-                    <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
+                    <p className="text-sm sm:text-[15px] text-slate-100 leading-relaxed">
                       {cleanText}
                     </p>
                   </motion.div>

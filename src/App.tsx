@@ -860,8 +860,8 @@ export default function App() {
       </main>
 
       <footer className="relative z-10 w-full px-3 py-2 text-center pointer-events-none select-none">
-        <p className="font-mono-vct text-[10px] tracking-wide text-slate-400/30">
-          Jogo inspirado no LoLdle Worlds Mayhem, utilizando jogadores do cenário competitivo de VALORANT da Riot Games.
+        <p className="font-mono-vct text-[10px] tracking-wide text-slate-400/35">
+          Projeto de fã sem fins lucrativos e sem afiliação oficial com a Riot Games. Inspirado no LoLdle Worlds Mayhem, usando atletas e escudos do cenário competitivo de VALORANT.
         </p>
       </footer>
 

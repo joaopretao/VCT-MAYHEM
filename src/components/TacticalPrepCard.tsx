@@ -47,7 +47,7 @@ import { TeamLogo } from './TeamLogo';
 import { TeamCrest } from './TeamCrest';
 import { TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { MayhemBonusChip } from './MayhemBonusChip';
-import { Badge, PrimaryButton } from './ui';
+import { PrimaryButton } from './ui';
 
 interface TacticalPrepCardProps {
   series: SeriesMatch;
@@ -294,8 +294,9 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
                   </span>
                 )}
                 {spotlightBadge && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] bg-[#e2b714]/20 border border-[#e2b714]/50 font-mono-vct text-[9px] font-bold uppercase text-[#fde047]">
-                    <Award className="w-2.5 h-2.5 shrink-0" />
+                  <span className="inline-flex items-center gap-1 font-mono-vct text-[9px] font-bold uppercase tracking-wider text-[#fde047]">
+                    <span className="text-white/25" aria-hidden>·</span>
+                    <Award className="w-2.5 h-2.5 text-[#e2b714] shrink-0" />
                     {spotlightBadge}
                   </span>
                 )}
@@ -303,9 +304,10 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
             ) : (
               <>
                 {spotlightBadge && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] bg-[#e2b714]/20 border border-[#e2b714]/50 font-mono-vct text-[9px] font-bold uppercase text-[#fde047]">
-                    <Award className="w-2.5 h-2.5 shrink-0" />
+                  <span className="inline-flex items-center gap-1 font-mono-vct text-[9px] font-bold uppercase tracking-wider text-[#fde047]">
+                    <Award className="w-2.5 h-2.5 text-[#e2b714] shrink-0" />
                     {spotlightBadge}
+                    <span className="text-white/25" aria-hidden>·</span>
                   </span>
                 )}
                 {player?.signatureAgent && (
@@ -788,7 +790,7 @@ export const TacticalPrepCard: React.FC<TacticalPrepCardProps> = ({
           </div>
 
           {/* 4-Stage Bracket Progress Strip */}
-          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-full">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full">
             {STAGE_STEPS.map((step, idx) => {
               const done = completedSeries.find(c => c.stage === step.id);
               const isCurrent = idx === currentStageIdx;
@@ -797,26 +799,26 @@ export const TacticalPrepCard: React.FC<TacticalPrepCardProps> = ({
               return (
                 <React.Fragment key={step.id}>
                   <div
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] border text-[10px] sm:text-[11px] font-mono-vct uppercase shrink-0 ${
+                    className={`inline-flex items-center gap-1.5 py-0.5 text-[10px] sm:text-[11px] font-mono-vct uppercase tracking-wider shrink-0 transition-colors ${
                       isCurrent
                         ? isFinals
-                          ? 'bg-[#e2b714]/20 border-[#e2b714]/65 text-[#fde047] font-bold'
-                          : 'bg-[#ff4655]/20 border-[#ff4655]/65 text-white font-bold'
+                          ? 'text-white font-bold border-b-2 border-[#e2b714]'
+                          : 'text-white font-bold border-b-2 border-[#ff4655]'
                         : isPast
-                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                        : 'bg-[#070a10]/55 border-white/[0.08] text-slate-400'
+                        ? 'text-slate-300'
+                        : 'text-slate-500'
                     }`}
                   >
                     {isPast && <Check className="w-3 h-3 text-emerald-400 shrink-0" />}
                     <span>{step.short}</span>
                     {done && (
-                      <span className="text-[10px] text-emerald-200 font-bold">
+                      <span className="text-[10px] text-emerald-400 font-bold tabular-nums">
                         {done.playerWins}–{done.opponentWins}
                       </span>
                     )}
                   </div>
                   {idx < STAGE_STEPS.length - 1 && (
-                    <span className="text-slate-500 text-[10px] select-none">›</span>
+                    <span className="text-white/20 text-[10px] select-none">/</span>
                   )}
                 </React.Fragment>
               );
@@ -881,8 +883,8 @@ export const TacticalPrepCard: React.FC<TacticalPrepCardProps> = ({
             {/* Center compact tag */}
             <div className="flex flex-col items-center justify-center text-center px-2">
               {isFinals ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-[#e2b714]/20 border border-[#e2b714]/55 font-mono-vct text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#fde047] backdrop-blur-md">
-                  <Trophy className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#070b12]/90 border border-white/10 border-b-2 border-b-[#e2b714] font-mono-vct text-[10px] sm:text-xs font-bold uppercase tracking-widest text-white">
+                  <Trophy className="w-3.5 h-3.5 text-[#e2b714]" />
                   Final MD5
                 </span>
               ) : (
@@ -1313,53 +1315,73 @@ export const TacticalPrepCard: React.FC<TacticalPrepCardProps> = ({
               : 'bg-[#070b12]/74 border-white/[0.10]'
           }`}
         >
-          {/* Compact Scouting Bar */}
-          <div className="rounded-[4px] bg-[#0a0f18]/75 border border-white/10 px-3.5 py-2.5 space-y-2">
+          {/* Clean Broadcast Scouting Strip (borderless editorial style) */}
+          <div
+            className={`pl-3 border-l-2 pb-3 border-b border-white/[0.08] space-y-1.5 ${
+              report.visibility === 'blind' ? 'border-l-rose-500' : 'border-l-[#38bdf8]'
+            }`}
+          >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 {report.visibility === 'blind' ? (
-                  <EyeOff className="w-4 h-4 text-rose-400 shrink-0" />
+                  <EyeOff className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                 ) : (
-                  <Eye className="w-4 h-4 text-[#38bdf8] shrink-0" />
+                  <Eye className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
                 )}
-                <span className="font-mono-vct text-xs font-bold uppercase tracking-wider text-white">
-                  Scouting · {series.opponent.name}
+                <span className="font-mono-vct text-[11px] font-bold uppercase tracking-[0.12em] text-slate-200">
+                  Scouting · <span className="text-white">{series.opponent.name}</span>
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {activeSeriesBuff !== 'none' && (
-                  <Badge tone="gold">
-                    <Sparkles className="w-3 h-3" />
-                    {BUFF_LABEL[activeSeriesBuff]}
-                  </Badge>
-                )}
-                <Badge
-                  tone={
-                    report.visibility === 'full'
-                      ? 'green'
-                      : report.visibility === 'partial'
-                      ? 'gold'
-                      : 'red'
-                  }
-                >
-                  {report.visibility === 'full'
-                    ? 'Leitura Completa'
-                    : report.visibility === 'partial'
-                    ? 'Leitura Parcial'
-                    : 'Blind · Master'}
-                </Badge>
-              </div>
+              {(activeSeriesBuff !== 'none' || report.visibility !== 'full') && (
+                <div className="flex items-center gap-3 flex-wrap font-mono-vct text-[11px] uppercase tracking-wider">
+                  {activeSeriesBuff !== 'none' && (
+                    <span className="inline-flex items-center gap-1 font-bold text-[#fde047]">
+                      <Sparkles className="w-3 h-3 text-[#e2b714]" />
+                      {BUFF_LABEL[activeSeriesBuff]}
+                    </span>
+                  )}
+                  {report.visibility === 'partial' && (
+                    <span className="text-slate-400">Parcial · Difícil</span>
+                  )}
+                  {report.visibility === 'blind' && (
+                    <span className="font-bold text-rose-400">Restrito · Master</span>
+                  )}
+                </div>
+              )}
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-100 leading-snug">
-              {report.headline}
-            </p>
+            {report.visibility === 'full' && report.weaknessText ? (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3.5 text-xs sm:text-[13px] text-slate-100 leading-snug">
+                <span className="inline-flex items-baseline gap-1.5">
+                  <span className="font-mono-vct text-[10px] font-bold uppercase tracking-wider text-emerald-400 shrink-0">
+                    Forte
+                  </span>
+                  <span>{report.strengthText}</span>
+                </span>
+                <span className="hidden sm:inline text-white/20 select-none" aria-hidden>
+                  |
+                </span>
+                <span className="inline-flex items-baseline gap-1.5">
+                  <span className="font-mono-vct text-[10px] font-bold uppercase tracking-wider text-amber-300 shrink-0">
+                    Brecha
+                  </span>
+                  <span className="text-slate-300">{report.weaknessText}</span>
+                </span>
+              </div>
+            ) : (
+              <p className="text-xs sm:text-[13px] text-slate-300 leading-snug">
+                {report.headline}
+              </p>
+            )}
 
             {lowSynergyMasterPenalty && (
-              <div className="text-xs font-mono-vct text-rose-300 bg-rose-500/12 border border-rose-500/30 px-2.5 py-1 rounded-[2px]">
-                Alerta Master: Química baixa ({teamSynergy}) gera -2% de coordenação em retakes.
-              </div>
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-mono-vct text-rose-300 pt-0.5">
+                <span className="w-1.5 h-1.5 rounded-[1px] bg-rose-500 shrink-0" />
+                <span>
+                  Alerta Master: Química baixa ({teamSynergy}) gera -2% de coordenação em retakes.
+                </span>
+              </p>
             )}
           </div>
 

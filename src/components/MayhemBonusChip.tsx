@@ -83,23 +83,19 @@ export const MayhemBonusChip: React.FC<MayhemBonusChipProps> = ({
   return (
     <span
       title={tooltip}
-      className={`inline-flex items-center gap-1.5 rounded-[3px] border font-mono-vct text-xs font-semibold leading-none ${
+      className={`inline-flex items-center gap-1.5 rounded-[2px] bg-[#070b12]/90 border border-white/[0.09] border-l-2 font-mono-vct text-[11px] font-semibold leading-none ${
         compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
       }`}
-      style={{
-        backgroundColor: meta.bgTint,
-        borderColor: meta.borderColor,
-        color: meta.textColor,
-      }}
+      style={{ borderLeftColor: meta.color }}
     >
       {catalog ? (
         <MayhemBonusIconSvg icon={catalog.icon} className="w-3.5 h-3.5 shrink-0" color={meta.color} />
       ) : (
         <Zap className="w-3.5 h-3.5 shrink-0" style={{ color: meta.color }} />
       )}
-      <span className="truncate max-w-[160px] text-white font-bold">{resolvedName}</span>
+      <span className="truncate max-w-[160px] text-slate-100 font-bold">{resolvedName}</span>
       {subtitle && !compact && (
-        <span className="hidden sm:inline text-slate-300 font-normal">· {subtitle}</span>
+        <span className="hidden sm:inline text-slate-400 font-normal">· {subtitle}</span>
       )}
     </span>
   );

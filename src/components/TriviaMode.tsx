@@ -14,6 +14,7 @@ import {
   HelpCircle,
   Trophy,
   Sparkles,
+  Share2,
 } from 'lucide-react';
 import { Player, TriviaGuess } from '../types';
 import { PLAYERS_DATABASE, TEAMS_DATABASE } from '../data/teamsAndPlayers';
@@ -35,7 +36,7 @@ import { TeamLogo } from './TeamLogo';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountryFlag } from './CountryFlag';
 import { RoleEmblem } from './RoleEmblem';
-import { Card, PrimaryButton } from './ui';
+import { Card, PrimaryButton, SecondaryButton } from './ui';
 
 interface CanonicalTriviaPlayer {
   player: Player;
@@ -186,6 +187,7 @@ export const TriviaMode: React.FC = () => {
   const [isGameOver, setIsGameOver] = useState<boolean>(false);
   const [streak, setStreak] = useState<number>(() => loadTriviaStreak(todayKey).streak);
   const [photoError, setPhotoError] = useState<boolean>(false);
+  const [shareCopied, setShareCopied] = useState<boolean>(false);
 
   const evaluateGuess = (
     guessEntry: CanonicalTriviaPlayer,
@@ -405,6 +407,65 @@ export const TriviaMode: React.FC = () => {
     setHintsUsed(nextHints);
     if (mode === 'daily') {
       persistDailyProgress(targetEntry.player.ign, guesses, nextHints);
+    }
+  };
+
+  const handleShareResult = () => {
+    if (!targetEntry || !isGameOver) return;
+    playSelectSound();
+
+    const chronological = [...guesses].reverse();
+    const rowsText = chronological
+      .map(g => {
+        const sq = [
+          g.matches.country === 'correct' ? '🟩' : '🟥',
+          g.matches.team === 'correct'
+            ? '🟩'
+            : g.matches.team === 'partial'
+            ? '🟨'
+            : '🟥',
+          g.matches.region === 'correct' ? '🟩' : '🟥',
+          g.matches.age === 'correct' ? '🟩' : g.matches.ageClose ? '🟨' : '🟥',
+          g.matches.debut === 'correct' ? '🟩' : '🟨',
+          g.matches.trophies === 'correct' ? '🟩' : '🟨',
+          g.matches.status === 'correct'
+            ? '🟩'
+            : g.matches.status === 'partial'
+            ? '🟨'
+            : '🟥',
+          g.matches.role === 'correct' ? '🟩' : '🟥',
+          g.matches.agent === 'correct' ? '🟩' : '🟥',
+        ];
+        return sq.join('');
+      })
+      .join('\n');
+
+    const titleLine =
+      mode === 'daily'
+        ? `VCT TRIVIA DIÁRIO · ${formatDateKeyPtBr(todayKey)}`
+        : 'VCT TRIVIA TREINO';
+    const resultLine = wonRound
+      ? `Acertou em ${guesses.length}/${MAX_TRIVIA_ATTEMPTS}`
+      : `X/${MAX_TRIVIA_ATTEMPTS} · Não foi dessa vez`;
+    const hintText =
+      hintsUsed.length === 0
+        ? 'Sem dicas'
+        : `${hintsUsed.length} ${hintsUsed.length === 1 ? 'dica' : 'dicas'}`;
+    const streakPart = mode === 'daily' && streak > 0 ? ` · 🔥 ${streak}` : '';
+    const siteUrl = typeof window !== 'undefined' ? window.location.origin : '';
+
+    const sharePayload = `${titleLine}\n${resultLine} · ${hintText}${streakPart}\n${rowsText}${
+      siteUrl ? `\n${siteUrl}` : ''
+    }`;
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(sharePayload)
+        .then(() => {
+          setShareCopied(true);
+          setTimeout(() => setShareCopied(false), 2500);
+        })
+        .catch(() => {});
     }
   };
 
@@ -856,23 +917,34 @@ export const TriviaMode: React.FC = () => {
                   </div>
                 </div>
 
-                {/* On Game Over: Next / Practice CTA right inside the banner */}
+                {/* On Game Over: Share Result + Next / Practice CTA right inside the banner */}
                 {isGameOver && (
-                  <PrimaryButton
-                    size="sm"
-                    onClick={() => {
-                      playSelectSound();
-                      if (mode === 'practice') {
-                        initRound('practice', practicePool);
-                      } else {
-                        setMode('practice');
-                      }
-                    }}
-                    className="shrink-0"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{mode === 'daily' ? 'Jogar Treino Livre' : 'Próximo Player'}</span>
-                  </PrimaryButton>
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <SecondaryButton
+                      id="trivia-share-result-btn"
+                      size="sm"
+                      onClick={handleShareResult}
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-[#e2b714]" />
+                      <span>{shareCopied ? 'Copiado!' : 'Compartilhar'}</span>
+                    </SecondaryButton>
+
+                    <PrimaryButton
+                      size="sm"
+                      onClick={() => {
+                        playSelectSound();
+                        setShareCopied(false);
+                        if (mode === 'practice') {
+                          initRound('practice', practicePool);
+                        } else {
+                          setMode('practice');
+                        }
+                      }}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{mode === 'daily' ? 'Jogar Treino Livre' : 'Próximo Player'}</span>
+                    </PrimaryButton>
+                  </div>
                 )}
               </div>
 

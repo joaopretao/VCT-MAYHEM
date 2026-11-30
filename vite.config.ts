@@ -1,10 +1,23 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+function absoluteSocialMetaPlugin(): Plugin {
+  return {
+    name: 'absolute-social-meta',
+    transformIndexHtml(html) {
+      const host =
+        process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+      if (!host) return html;
+      const baseUrl = host.startsWith('http') ? host : `https://${host}`;
+      return html.replace(/content="\/og-cover\.png"/g, `content="${baseUrl}/og-cover.png"`);
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), absoluteSocialMetaPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, '.'),

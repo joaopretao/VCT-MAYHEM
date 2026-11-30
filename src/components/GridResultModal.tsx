@@ -79,19 +79,42 @@ export const GridResultModal: React.FC<GridResultModalProps> = ({
       : 'Sem vidas restantes';
 
   const handleShare = () => {
-    const label = isDailyMode ? `VCT GRID DIÁRIO #${puzzle.number}` : `VCT GRID CLÁSSICO #${puzzle.number}`;
-    const text = `${label} (${puzzle.title})
-Resultado: ${solvedCount}/9 células
-Pontuação: ${totalScore}/${maxPossible} pts
-Rank: ${rank.title}
-Jogue também no VALORANT Champions Mayhem.`;
+    const label = isDailyMode
+      ? `VCT GRID DIÁRIO #${puzzle.number} (${formatDateGrid()})`
+      : `VCT GRID CLÁSSICO #${puzzle.number} (${puzzle.title})`;
 
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+    const emojiGrid = cells
+      .map(row =>
+        row
+          .map(cell => {
+            if (!cell.isSolved) return '⬛';
+            return cell.wrongGuessesCount === 0 ? '🟩' : '🟨';
+          })
+          .join('')
+      )
+      .join('\n');
+
+    const streakText = isDailyMode && streak > 0 ? ` · 🔥 ${streak}` : '';
+    const siteUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const text = `${label}
+${emojiGrid}
+${solvedCount}/9 células · ${totalScore}/${maxPossible} pts · Rank: ${rank.title}${streakText}${siteUrl ? `\n${siteUrl}` : ''}`;
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2500);
+        })
+        .catch(() => {});
     }
   };
+
+  function formatDateGrid(): string {
+    const m = puzzle.description.match(/\d{2}\/\d{2}\/\d{4}/);
+    return m ? m[0] : puzzle.title;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
