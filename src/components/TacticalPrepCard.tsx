@@ -45,7 +45,7 @@ import { CountryFlag } from './CountryFlag';
 import { RoleEmblem } from './RoleEmblem';
 import { TeamLogo } from './TeamLogo';
 import { TeamCrest } from './TeamCrest';
-import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
+import { TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { MayhemBonusChip } from './MayhemBonusChip';
 import { Badge, PrimaryButton } from './ui';
 
@@ -359,9 +359,6 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
 
             {isLeft && player?.countryCode && (
               <CountryFlag code={player.countryCode} size="xs" />
-            )}
-            {isLeft && player?.trait && (
-              <TraitBadge trait={player.trait} compact />
             )}
             {isLeft && player?.isChampionsWinner && (
               <span

@@ -5,7 +5,7 @@ import { ROLE_NAMES_PT, ROLE_COLORS } from '../data/roleIcons';
 import { AGENT_FULL_PORTRAITS, AGENT_ICONS } from '../data/agentIcons';
 import { getPlayerPhotoUrl } from '../data/playerPhotos';
 import { TeamLogo } from './TeamLogo';
-import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
+import { TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { RoleEmblem } from './RoleEmblem';
 import { CountryFlag } from './CountryFlag';
 import { LineupBar } from './LineupBar';
@@ -449,9 +449,6 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                                   >
                                     <Trophy className="w-3.5 h-3.5 text-[#e2b714]" aria-label="Campeão" />
                                   </span>
-                                )}
-                                {player.trait && !banned && (
-                                  <TraitBadge trait={player.trait} compact />
                                 )}
                               </div>
 

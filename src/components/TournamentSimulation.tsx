@@ -1258,7 +1258,6 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                               {p?.ign || '—'}
                             </span>
                             {p?.countryCode && <CountryFlag code={p.countryCode} size="xs" />}
-                            {p?.trait && <TraitBadge trait={p.trait} compact />}
                           </div>
                           <span className="block font-mono-vct text-[10px] text-slate-300 leading-none mt-0.5 truncate">
                             {p?.signatureAgent || '—'}

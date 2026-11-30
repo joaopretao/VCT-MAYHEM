@@ -28,7 +28,7 @@ import {
 import { playLockSound, playRerollSound } from '../utils/audio';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountryFlag } from './CountryFlag';
-import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
+import { TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { MayhemBonusIconSvg } from './MayhemBonusChip';
 
 interface IntermissionShopProps {
@@ -179,7 +179,6 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                       {player.isChampionsWinner && (
                         <Trophy className="w-3 h-3 text-[#e2b714] shrink-0" />
                       )}
-                      {player.trait && <TraitBadge trait={player.trait} compact />}
                     </div>
                     <span className="text-[11px] font-mono-vct text-slate-200 block truncate mt-0.5">
                       Entra em {ROLE_NAMES_PT[targetRole]} (sai {currentOccupant?.ign || '—'})

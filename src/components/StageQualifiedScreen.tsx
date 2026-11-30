@@ -17,7 +17,6 @@ import { ROLE_COLORS, ROLE_NAMES_PT } from '../data/roleIcons';
 import { AGENT_FULL_PORTRAITS } from '../data/agentIcons';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountryFlag } from './CountryFlag';
-import { TraitBadge } from './TraitBadge';
 import { TeamCrest, DEFAULT_TEAM_IDENTITY } from './TeamCrest';
 import { IntermissionShop } from './IntermissionShop';
 import { Card, PrimaryButton } from './ui';
@@ -186,7 +185,6 @@ export const StageQualifiedScreen: React.FC<StageQualifiedScreenProps> = ({
                   {seriesMvp.player.countryCode && (
                     <CountryFlag code={seriesMvp.player.countryCode} size="xs" />
                   )}
-                  {seriesMvp.player.trait && <TraitBadge trait={seriesMvp.player.trait} compact />}
                   <span className="text-xs font-mono-vct text-slate-300 truncate">
                     · {seriesMvp.player.signatureAgent}
                   </span>

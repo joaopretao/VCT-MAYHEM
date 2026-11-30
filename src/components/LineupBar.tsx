@@ -12,7 +12,7 @@ import { calculateTeamStats } from '../utils/simulation';
 import { playSelectSound, playRosterCompleteSound, playRerollSound } from '../utils/audio';
 import { RoleEmblem } from './RoleEmblem';
 import { TeamLogo } from './TeamLogo';
-import { TraitBadge, TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
+import { TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { CountryFlag } from './CountryFlag';
 import { TeamCrest, DEFAULT_TEAM_IDENTITY } from './TeamCrest';
 import { MayhemBonusChip } from './MayhemBonusChip';
@@ -660,17 +660,6 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                         <div className="hidden md:flex absolute top-1 left-2 z-20 items-center gap-1 px-1 py-0.5 rounded-[2px] bg-[#0b0e14]/90 border border-white/10">
                           <TeamLogo teamName={lockedPlayer.team} size="xs" />
                         </div>
-                      )}
-
-                      {lockedPlayer?.trait && (
-                        <>
-                          <div className="hidden md:block absolute top-1 right-1.5 z-20">
-                            <TraitBadge trait={lockedPlayer.trait} compact />
-                          </div>
-                          <div className="md:hidden absolute top-0.5 right-0.5 z-20">
-                            <TraitBadge trait={lockedPlayer.trait} iconOnly size="xs" />
-                          </div>
-                        </>
                       )}
                     </motion.div>
                   ) : (
