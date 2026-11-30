@@ -759,8 +759,6 @@ export default function App() {
                 onDifficultyChange={handleDifficultyChange}
                 runRule={runRule}
                 onRunRuleChange={handleRunRuleChange}
-                onStartDailyDraft={handleStartDailyDraft}
-                isDailyCompleted={dailyCompleted}
                 onSelectMode={handleTabChange}
                 onOpenHelp={() => setShowRulesModal(true)}
                 trophiesCount={championshipsCount}

@@ -205,18 +205,14 @@ export const GridPlayerSearchModal: React.FC<GridPlayerSearchModalProps> = ({
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono-vct uppercase tracking-wider text-[#ff4655] font-bold">
-                Grid VCT
-              </span>
-              <span className="px-2 py-0.5 rounded-[2px] bg-[#e2b714]/15 text-[#e2b714] text-xs font-mono-vct font-bold border border-[#e2b714]/35">
-                {currentPoints} pts
-              </span>
+            <div className="flex items-center gap-2 font-mono-vct text-xs uppercase tracking-wider">
+              <span className="text-[#ff4655] font-bold">Grid VCT</span>
+              <span className="text-white/20" aria-hidden>|</span>
+              <span className="text-[#e2b714] font-bold tabular-nums">{currentPoints} pts</span>
+              <span className="text-white/20" aria-hidden>|</span>
               <span
-                className={`px-2 py-0.5 rounded-[2px] text-xs font-mono-vct font-bold border ${
-                  attemptsLeft <= 2
-                    ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
-                    : 'bg-white/[0.06] text-slate-200 border-white/15'
+                className={`font-bold tabular-nums ${
+                  attemptsLeft <= 1 ? 'text-rose-400' : 'text-slate-200'
                 }`}
               >
                 {attemptsLeft} {attemptsLeft === 1 ? 'vida' : 'vidas'}

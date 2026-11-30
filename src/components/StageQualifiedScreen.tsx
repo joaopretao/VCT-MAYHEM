@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight, Award } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, Award, Crown } from 'lucide-react';
 import {
   IntermissionShopOffer,
   Lineup,
@@ -15,9 +15,12 @@ import { playVictoryFanfare, playSelectSound } from '../utils/audio';
 import { ROLE_ORDER } from './roleOrder';
 import { ROLE_COLORS, ROLE_NAMES_PT } from '../data/roleIcons';
 import { AGENT_FULL_PORTRAITS } from '../data/agentIcons';
+import { getPlayerPhotoUrl } from '../data/playerPhotos';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountryFlag } from './CountryFlag';
+import { RoleEmblem } from './RoleEmblem';
 import { TeamCrest, DEFAULT_TEAM_IDENTITY } from './TeamCrest';
+import { TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
 import { IntermissionShop } from './IntermissionShop';
 import { Card, PrimaryButton } from './ui';
 
@@ -69,6 +72,11 @@ export const StageQualifiedScreen: React.FC<StageQualifiedScreenProps> = ({
     playVictoryFanfare();
   }, []);
 
+  const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
+  const markImgError = (key: string) => {
+    setImgErrors(prev => (prev[key] ? prev : { ...prev, [key]: true }));
+  };
+
   const copy = STAGE_COPY[stage];
 
   return (
@@ -77,7 +85,7 @@ export const StageQualifiedScreen: React.FC<StageQualifiedScreenProps> = ({
         padding="lg"
         cutCorner
         className={`border-emerald-500/35 ${
-          shopOffer ? 'max-w-3xl' : 'max-w-xl'
+          shopOffer ? 'max-w-4xl' : 'max-w-2xl'
         } w-full flex flex-col items-center animate-popIn relative overflow-hidden`}
       >
         <div className="absolute inset-x-0 top-0 h-1 bg-emerald-400" aria-hidden />
@@ -104,37 +112,140 @@ export const StageQualifiedScreen: React.FC<StageQualifiedScreenProps> = ({
           </p>
         )}
 
-        {/* Lineup showcase with crisp agent backdrops + real player portraits */}
+        {/* Lineup showcase: full editorial portrait cards with name & trait inside */}
         {lineup && (
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2 w-full mb-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5 w-full mb-4">
             {ROLE_ORDER.map(role => {
               const p = lineup[role];
               if (!p) return null;
               const isSeriesMvp = seriesMvp?.player.id === p.id;
+              const roleColor = ROLE_COLORS[role] || '#38bdf8';
+              const traitTheme = p.trait ? getTraitVisualTheme(p.trait) : null;
+              const accentColor = isSeriesMvp
+                ? '#e2b714'
+                : traitTheme
+                ? traitTheme.accent
+                : roleColor;
               const agentBg = p.signatureAgent ? AGENT_FULL_PORTRAITS[p.signatureAgent] : null;
+              const photoUrl = getPlayerPhotoUrl(p.ign);
+              const errKey = `${role}-${p.id}`;
+              const isCutoutPng = Boolean(photoUrl && photoUrl.toLowerCase().endsWith('.png'));
+
               return (
                 <div
                   key={role}
-                  className={`relative overflow-hidden surface-sub p-1.5 sm:p-2 flex flex-col items-center gap-1 border-b-2 ${
-                    isSeriesMvp ? 'border-[#e2b714]' : ''
+                  title={
+                    p.trait
+                      ? `${p.ign} · Trait ${p.trait.name}: ${p.trait.description}`
+                      : `${p.ign} · ${ROLE_NAMES_PT[role]} · Sem trait`
+                  }
+                  className={`relative h-[156px] sm:h-[178px] rounded-[4px] overflow-hidden border bg-[#070b12] flex flex-col justify-between text-left select-none ${
+                    traitTheme?.isLegendary || isSeriesMvp ? 'vct-trophy-sheen' : ''
                   }`}
-                  style={{ borderBottomColor: isSeriesMvp ? '#e2b714' : ROLE_COLORS[role] }}
+                  style={{
+                    borderColor: isSeriesMvp
+                      ? 'rgba(226, 183, 20, 0.72)'
+                      : traitTheme
+                      ? traitTheme.border
+                      : 'rgba(255, 255, 255, 0.12)',
+                  }}
                 >
+                  {/* Full-card Trait Visual Backdrop & Overlay */}
+                  {p.trait && (
+                    <>
+                      <TraitCardBackdrop trait={p.trait} variant="slot" />
+                      <TraitCardOverlay trait={p.trait} variant="slot" />
+                    </>
+                  )}
+
+                  {/* Signature Agent Atmospheric Backdrop */}
                   {agentBg && (
                     <img
                       src={agentBg}
                       alt=""
                       aria-hidden="true"
                       referrerPolicy="no-referrer"
-                      className="pointer-events-none select-none absolute inset-x-0 top-[-15%] mx-auto h-[145%] w-auto max-w-none object-contain opacity-30"
+                      className="pointer-events-none select-none absolute inset-x-0 top-[-12%] mx-auto h-[145%] w-auto max-w-none object-contain opacity-30"
                     />
                   )}
-                  <div className="relative z-10">
-                    <PlayerAvatar player={p} size="sm" teamColor={teamIdentity.color} />
+
+                  {/* Large Player Portrait filling card */}
+                  {photoUrl && !imgErrors[errKey] ? (
+                    <img
+                      src={photoUrl}
+                      alt={p.ign}
+                      onError={() => markImgError(errKey)}
+                      className={`pointer-events-none select-none absolute inset-0 w-full h-full ${
+                        isCutoutPng
+                          ? 'object-contain object-bottom pt-5 px-1'
+                          : 'object-cover object-top'
+                      }`}
+                    />
+                  ) : (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-40">
+                      <RoleEmblem role={role} size="lg" showBackground={false} />
+                    </div>
+                  )}
+
+                  {/* Editorial Dark Scrim for crisp inside-card typography */}
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(6,10,17,0.62) 0%, rgba(6,10,17,0.10) 34%, rgba(6,10,17,0.72) 70%, rgba(6,10,17,0.96) 100%)',
+                    }}
+                    aria-hidden
+                  />
+
+                  {/* Top Role Strip */}
+                  <div className="relative z-20 px-2 pt-1.5 flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <RoleEmblem role={role} size="xs" showBackground={false} />
+                      <span
+                        className="font-mono-vct text-[9px] font-bold uppercase tracking-wider truncate drop-shadow"
+                        style={{ color: isSeriesMvp ? '#fde047' : roleColor }}
+                      >
+                        {ROLE_NAMES_PT[role]}
+                      </span>
+                    </div>
+                    {isSeriesMvp && (
+                      <span className="inline-flex items-center gap-0.5 font-mono-vct text-[9px] font-bold uppercase text-[#fde047] shrink-0">
+                        <Crown className="w-2.5 h-2.5 text-[#e2b714]" />
+                        MVP
+                      </span>
+                    )}
                   </div>
-                  <span className="relative z-10 font-display text-base leading-none text-white uppercase tracking-wide truncate max-w-full">
-                    {p.ign}
-                  </span>
+
+                  {/* Bottom Name & Trait Inside Card */}
+                  <div className="relative z-20 px-2.5 pb-2 pt-3">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-display text-xl leading-none text-white uppercase tracking-wide truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+                        {p.ign}
+                      </span>
+                      {p.countryCode && <CountryFlag code={p.countryCode} size="xs" />}
+                    </div>
+                    <div className="flex items-center justify-between gap-1 mt-0.5">
+                      {p.trait ? (
+                        <span
+                          className="font-mono-vct text-[10px] font-bold uppercase tracking-wider truncate"
+                          style={{ color: traitTheme?.accent || '#fde047' }}
+                        >
+                          {p.trait.name}
+                        </span>
+                      ) : (
+                        <span className="font-mono-vct text-[10px] text-slate-400 truncate">
+                          {p.signatureAgent || 'Sem trait'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Crisp Bottom Accent Bar */}
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-[2.5px] z-20"
+                    style={{ backgroundColor: accentColor }}
+                    aria-hidden
+                  />
                 </div>
               );
             })}

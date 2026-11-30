@@ -64,29 +64,37 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
       className="w-full rounded-[3px] bg-[#090c11] border border-white/15 p-3.5 sm:p-4 text-left space-y-3.5"
     >
       {/* Shop Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
         <div>
-          <span className="font-mono-vct text-[11px] font-bold uppercase tracking-wider text-[#e2b714] block">
+          <span className="font-mono-vct text-[11px] font-bold uppercase tracking-[0.14em] text-[#e2b714] block">
             Mercado Entre Séries
           </span>
-          <h3 className="font-display text-2xl leading-none text-white uppercase tracking-wide">
+          <h3 className="font-display text-2xl leading-none text-white uppercase tracking-wide mt-0.5">
             Ajustes para a Próxima Série
           </h3>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Clean Broadcast Wallet Readout (no pastel pills) */}
+        <div className="flex items-center gap-3">
           {lastEarned > 0 && (
-            <span className="font-mono-vct text-xs px-2 py-1 rounded-[2px] bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">
-              +{lastEarned} na série
+            <span className="font-mono-vct text-[11px] font-bold uppercase tracking-wider text-emerald-400 tabular-nums">
+              +{lastEarned} CR na série
             </span>
           )}
-          <span
+          <div
             id="shop-credits-pill"
-            className="inline-flex items-center gap-1.5 font-mono-vct text-sm font-bold px-2.5 py-1 rounded-[3px] bg-[#141a24] border border-[#e2b714]/50 text-[#e2b714]"
+            className="flex items-center gap-2 pl-3 border-l border-white/15"
           >
-            <Coins className="w-4 h-4" />
-            <span>{credits} cr.</span>
-          </span>
+            <Coins className="w-4 h-4 text-[#e2b714] shrink-0" />
+            <div className="leading-none">
+              <span className="block font-mono-vct text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                Saldo
+              </span>
+              <span className="font-display text-2xl leading-none text-white tabular-nums">
+                {credits} <span className="font-mono-vct text-xs font-bold text-[#e2b714]">CR</span>
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -97,17 +105,20 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
             <ArrowLeftRight className="w-3.5 h-3.5 text-[#38bdf8]" />
             Troca Pontual de Atleta
           </span>
-          <span className="font-mono-vct text-slate-300">
-            {offer.swapUsed ? 'Troca realizada' : `${PLAYER_SWAP_COST} cr. · OVR oculto`}
+          <span className="font-mono-vct text-[11px] text-slate-400">
+            {offer.swapUsed ? 'Troca realizada' : `${PLAYER_SWAP_COST} CR · OVR oculto`}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {offer.swapCandidates.map(({ player, targetRole }) => {
             const currentOccupant = lineup[targetRole];
             const canAfford = credits >= PLAYER_SWAP_COST && !offer.swapUsed;
             const roleColor = ROLE_COLORS[targetRole] || '#38bdf8';
             const traitTheme = player.trait ? getTraitVisualTheme(player.trait) : null;
+            const occupantTraitTheme = currentOccupant?.trait
+              ? getTraitVisualTheme(currentOccupant.trait)
+              : null;
             const agentPortrait = player.signatureAgent
               ? AGENT_FULL_PORTRAITS[player.signatureAgent]
               : null;
@@ -117,6 +128,11 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                 key={player.id}
                 type="button"
                 disabled={!canAfford}
+                title={
+                  player.trait
+                    ? `${player.ign} · Trait ${player.trait.name}: ${player.trait.description}`
+                    : `${player.ign} · ${ROLE_NAMES_PT[targetRole]}`
+                }
                 onClick={() => {
                   playLockSound();
                   onSwapPlayer(player, targetRole);
@@ -162,14 +178,14 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background: traitTheme
-                      ? 'linear-gradient(90deg, rgba(6,10,17,0.72) 0%, rgba(6,10,17,0.42) 56%, rgba(6,10,17,0.14) 100%)'
-                      : 'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 60%, rgba(6,10,17,0.38) 100%)',
+                      ? 'linear-gradient(90deg, rgba(6,10,17,0.80) 0%, rgba(6,10,17,0.52) 58%, rgba(6,10,17,0.22) 100%)'
+                      : 'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.74) 60%, rgba(6,10,17,0.42) 100%)',
                   }}
                   aria-hidden
                 />
 
-                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                  <PlayerAvatar player={player} size="sm" teamColor={traitTheme?.accent} />
+                <div className="relative z-10 flex items-center gap-3 min-w-0">
+                  <PlayerAvatar player={player} size="md" teamColor={traitTheme?.accent || roleColor} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-display text-xl leading-none uppercase tracking-wide text-white truncate">
@@ -180,21 +196,61 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                         <Trophy className="w-3 h-3 text-[#e2b714] shrink-0" />
                       )}
                     </div>
-                    <span className="text-[11px] font-mono-vct text-slate-200 block truncate mt-0.5">
-                      Entra em {ROLE_NAMES_PT[targetRole]} (sai {currentOccupant?.ign || '—'})
+                    <div className="flex items-center gap-1.5 mt-0.5 font-mono-vct text-[10px] truncate">
+                      {player.trait ? (
+                        <span
+                          className="font-bold uppercase tracking-wider truncate"
+                          style={{ color: traitTheme?.accent || '#fde047' }}
+                        >
+                          {player.trait.name}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Sem trait</span>
+                      )}
+                      {player.signatureAgent && (
+                        <>
+                          <span className="text-white/25" aria-hidden>·</span>
+                          <span className="text-slate-300 truncate">{player.signatureAgent}</span>
+                        </>
+                      )}
+                    </div>
+                    <span className="text-[10px] font-mono-vct text-slate-300 block truncate mt-0.5">
+                      {ROLE_NAMES_PT[targetRole]} · Sai {currentOccupant?.ign || '—'}
+                      {currentOccupant?.trait && (
+                        <span
+                          className="font-semibold"
+                          style={{ color: occupantTraitTheme?.accent || '#cbd5e1' }}
+                        >
+                          {' '}({currentOccupant.trait.name})
+                        </span>
+                      )}
                     </span>
                   </div>
                 </div>
 
-                <span
-                  className={`relative z-10 font-mono-vct text-xs font-bold px-2 py-1 rounded-[2px] shrink-0 ${
-                    canAfford
-                      ? 'bg-[#06090f]/85 border border-[#38bdf8]/55 text-[#7dd3fc]'
-                      : 'bg-white/[0.05] text-slate-400'
-                  }`}
-                >
-                  {offer.swapUsed ? 'Usado' : `${PLAYER_SWAP_COST} cr.`}
-                </span>
+                {/* Clean Vertical-Divider Price Readout */}
+                <div className="relative z-10 pl-3 border-l border-white/10 text-right shrink-0">
+                  {offer.swapUsed ? (
+                    <span className="font-mono-vct text-[11px] font-bold uppercase text-slate-500">
+                      Usado
+                    </span>
+                  ) : (
+                    <span
+                      className={`font-display text-xl leading-none tabular-nums block ${
+                        canAfford ? 'text-white' : 'text-slate-500'
+                      }`}
+                    >
+                      {PLAYER_SWAP_COST}{' '}
+                      <span
+                        className={`font-mono-vct text-[10px] font-bold ${
+                          canAfford ? 'text-[#38bdf8]' : 'text-slate-600'
+                        }`}
+                      >
+                        CR
+                      </span>
+                    </span>
+                  )}
+                </div>
               </button>
             );
           })}
@@ -218,25 +274,27 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                   playRerollSound();
                   onRerollBonus();
                 }}
-                className={`inline-flex items-center gap-1 font-mono-vct text-[11px] font-bold px-2 py-0.5 rounded-[2px] border transition-colors ${
+                className={`inline-flex items-center gap-1.5 font-mono-vct text-[11px] font-bold px-2 py-0.5 rounded-[2px] border transition-colors ${
                   credits >= SHOP_REROLL_COST
-                    ? 'bg-[#11151d] border-white/15 text-slate-200 hover:border-white/40 cursor-pointer'
-                    : 'bg-[#0b0e14] border-white/5 text-slate-500 cursor-not-allowed'
+                    ? 'bg-[#060a12] border-white/12 text-slate-200 hover:border-white/35 hover:text-white cursor-pointer'
+                    : 'bg-[#060a12] border-white/[0.06] text-slate-500 cursor-not-allowed'
                 }`}
               >
                 <RefreshCw className="w-3 h-3" />
-                <span>Trocar ({SHOP_REROLL_COST} cr.)</span>
+                <span>
+                  Trocar · <strong className="text-[#e2b714]">{SHOP_REROLL_COST} CR</strong>
+                </span>
               </button>
             )}
           </div>
 
           {offer.bonusBought ? (
-            <div className="p-3 rounded-[3px] bg-emerald-500/10 border border-emerald-500/35 text-xs font-mono-vct text-emerald-300 flex items-center gap-2">
-              <Check className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-[3px] bg-[#060a12] border border-white/10 border-l-2 border-l-emerald-400 text-xs font-mono-vct text-slate-200 flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
               Bônus adicionado à sua campanha!
             </div>
           ) : !canHoldMoreBonuses || !offer.bonusOffer ? (
-            <div className="p-3 rounded-[3px] bg-[#11151d] border border-white/10 text-xs text-slate-300">
+            <div className="p-3 rounded-[3px] bg-[#060a12] border border-white/10 text-xs text-slate-400">
               Limite máximo de {MAX_RUN_BONUSES} bônus na run atingido.
             </div>
           ) : (
@@ -252,26 +310,24 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                     playLockSound();
                     onBuyBonus(b);
                   }}
-                  className={`w-full p-2.5 rounded-[3px] border text-left flex items-center justify-between gap-2.5 transition-colors ${
+                  className={`w-full p-2.5 rounded-[3px] border border-l-2 text-left flex items-center justify-between gap-2.5 transition-colors ${
                     canBuyBonus
-                      ? 'bg-[#11151d] hover:bg-[#161d2b] cursor-pointer'
-                      : 'bg-[#0d1118] opacity-55 cursor-not-allowed'
+                      ? 'bg-[#070b12] border-white/12 hover:border-white/30 hover:bg-[#0d1320] cursor-pointer'
+                      : 'bg-[#070b12]/60 border-white/[0.06] opacity-55 cursor-not-allowed'
                   }`}
-                  style={{ borderColor: meta.borderColor }}
+                  style={{ borderLeftColor: meta.color }}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className="w-9 h-9 rounded-[3px] border flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: meta.bgTint, borderColor: meta.borderColor }}
-                    >
+                    <div className="w-9 h-9 rounded-[2px] bg-[#0c111b] border border-white/[0.08] flex items-center justify-center shrink-0">
                       <MayhemBonusIconSvg icon={b.icon} className="w-4 h-4" color={meta.color} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-sm text-white truncate">{b.name}</span>
+                        <span className="text-white/20 text-[10px]" aria-hidden>·</span>
                         <span
-                          className="text-[10px] font-mono-vct font-bold uppercase px-1.5 py-0.2 rounded-[2px]"
-                          style={{ color: meta.textColor, backgroundColor: meta.bgTint }}
+                          className="text-[10px] font-mono-vct font-bold uppercase tracking-wider shrink-0"
+                          style={{ color: meta.color }}
                         >
                           {meta.label}
                         </span>
@@ -282,15 +338,22 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                     </div>
                   </div>
 
-                  <span
-                    className={`font-mono-vct text-xs font-bold px-2 py-1 rounded-[2px] shrink-0 ${
-                      canBuyBonus
-                        ? 'bg-[#e2b714]/15 border border-[#e2b714]/45 text-[#fde047]'
-                        : 'bg-white/[0.05] text-slate-400'
-                    }`}
-                  >
-                    {SHOP_BONUS_COST} cr.
-                  </span>
+                  <div className="pl-3 border-l border-white/10 text-right shrink-0">
+                    <span
+                      className={`font-display text-xl leading-none tabular-nums block ${
+                        canBuyBonus ? 'text-white' : 'text-slate-500'
+                      }`}
+                    >
+                      {SHOP_BONUS_COST}{' '}
+                      <span
+                        className={`font-mono-vct text-[10px] font-bold ${
+                          canBuyBonus ? 'text-[#e2b714]' : 'text-slate-600'
+                        }`}
+                      >
+                        CR
+                      </span>
+                    </span>
+                  </div>
                 </button>
               );
             })()
@@ -320,12 +383,12 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                     playLockSound();
                     onBuyTacticBuff(opt.id, opt.cost);
                   }}
-                  className={`w-full px-2.5 py-2 rounded-[3px] border text-left flex items-center justify-between gap-2 transition-colors ${
+                  className={`w-full px-3 py-2 rounded-[3px] border border-l-2 text-left flex items-center justify-between gap-2.5 transition-colors ${
                     isPicked
-                      ? 'bg-emerald-500/15 border-emerald-500/45'
+                      ? 'bg-[#070b12] border-white/15 border-l-emerald-400'
                       : canBuy
-                      ? 'bg-[#11151d] border-white/15 hover:border-[#ff4655] cursor-pointer'
-                      : 'bg-[#0d1118] border-white/[0.06] opacity-55 cursor-not-allowed'
+                      ? 'bg-[#070b12] border-white/12 border-l-[#ff4655] hover:border-white/30 hover:bg-[#0d1320] cursor-pointer'
+                      : 'bg-[#070b12]/60 border-white/[0.06] border-l-white/15 opacity-55 cursor-not-allowed'
                   }`}
                 >
                   <div className="min-w-0">
@@ -334,17 +397,28 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                       {opt.description}
                     </span>
                   </div>
-                  <span
-                    className={`font-mono-vct text-xs font-bold px-2 py-0.5 rounded-[2px] shrink-0 ${
-                      isPicked
-                        ? 'text-emerald-300'
-                        : canBuy
-                        ? 'bg-[#ff4655]/15 border border-[#ff4655]/40 text-rose-200'
-                        : 'text-slate-400'
-                    }`}
-                  >
-                    {isPicked ? 'Ativo' : `${opt.cost} cr.`}
-                  </span>
+                  <div className="pl-3 border-l border-white/10 text-right shrink-0">
+                    {isPicked ? (
+                      <span className="font-mono-vct text-[11px] font-bold uppercase text-emerald-400">
+                        Ativo
+                      </span>
+                    ) : (
+                      <span
+                        className={`font-display text-lg leading-none tabular-nums block ${
+                          canBuy ? 'text-white' : 'text-slate-500'
+                        }`}
+                      >
+                        {opt.cost}{' '}
+                        <span
+                          className={`font-mono-vct text-[10px] font-bold ${
+                            canBuy ? 'text-[#ff4655]' : 'text-slate-600'
+                          }`}
+                        >
+                          CR
+                        </span>
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })}

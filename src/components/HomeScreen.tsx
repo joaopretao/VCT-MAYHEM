@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Trophy, HelpCircle, Calendar, Check } from 'lucide-react';
+import { ArrowRight, Trophy, HelpCircle } from 'lucide-react';
 import { Difficulty, RunRuleId } from '../types';
 import { RUN_RULES } from '../utils/runRules';
 import { Card, PrimaryButton, SecondaryButton } from './ui';
@@ -14,8 +14,6 @@ interface HomeScreenProps {
   onDifficultyChange: (diff: Difficulty) => void;
   runRule?: RunRuleId;
   onRunRuleChange?: (rule: RunRuleId) => void;
-  onStartDailyDraft?: () => void;
-  isDailyCompleted?: boolean;
   onSelectMode: (tab: ModeTab) => void;
   onOpenHelp: () => void;
   trophiesCount: number;
@@ -44,8 +42,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onDifficultyChange,
   runRule = 'standard',
   onRunRuleChange,
-  onStartDailyDraft,
-  isDailyCompleted = false,
   onSelectMode,
   onOpenHelp,
   trophiesCount,
@@ -137,14 +133,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-3 md:space-y-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono-vct text-xs font-bold uppercase tracking-widest text-[#ff4655]">
+                <div className="flex items-center gap-2.5 flex-wrap font-mono-vct text-xs uppercase tracking-widest">
+                  <span className="font-bold text-[#ff4655]">
                     Modo Principal
                   </span>
                   {hasActiveRun && activeRunLabel && (
-                    <span className="font-mono-vct text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[2px] bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
-                      Run salva · {activeRunLabel}
-                    </span>
+                    <>
+                      <span className="text-white/20" aria-hidden>|</span>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-emerald-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden />
+                        Run salva · {activeRunLabel}
+                      </span>
+                    </>
                   )}
                 </div>
                 <h1 className="font-display text-4xl sm:text-5xl md:text-6xl leading-[0.92] text-white uppercase tracking-wide">
@@ -163,7 +163,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span>Grupos, playoffs e final MD5</span>
               </div>
 
-              {/* Difficulty, Primary CTA & Daily Draft */}
+              {/* Difficulty & Primary CTA */}
               <div className="pt-0.5 flex flex-col gap-2.5 md:gap-3">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 md:gap-3 flex-wrap">
                   <PrimaryButton
@@ -178,26 +178,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <span>{hasActiveRun ? 'CONTINUAR RUN' : 'JOGAR MAYHEM'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </PrimaryButton>
-
-                  {onStartDailyDraft && (
-                    <SecondaryButton
-                      id="home-daily-draft-btn"
-                      size="lg"
-                      onClick={() => {
-                        playSelectSound();
-                        onStartDailyDraft();
-                      }}
-                      className="w-full sm:w-auto text-xs md:text-sm px-4 py-2.5 border-[#e2b714]/45 hover:border-[#e2b714]"
-                      title="Seed fixa de hoje — mesma para todos os jogadores (offline)"
-                    >
-                      {isDailyCompleted ? (
-                        <Check className="w-4 h-4 text-emerald-400" />
-                      ) : (
-                        <Calendar className="w-4 h-4 text-[#e2b714]" />
-                      )}
-                      <span>{isDailyCompleted ? 'Diário feito' : 'Draft do Dia'}</span>
-                    </SecondaryButton>
-                  )}
 
                   <div className="flex flex-row sm:flex-col items-center sm:items-start justify-between gap-2 sm:gap-1">
                     <div className="flex items-center gap-1 p-1 rounded-[3px] bg-[#0b0e14] border border-white/10 w-fit">
@@ -334,14 +314,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           <div className="relative z-10 space-y-0.5 md:space-y-1.5 min-w-0">
             <div className="flex items-center gap-2 md:justify-between text-xs font-mono-vct">
-              <span className="text-[#ff4655] font-bold uppercase tracking-wider">3×3 · 9 vidas</span>
+              <span className="text-[#ff4655] font-bold uppercase tracking-wider">3×3 · 5 vidas</span>
               <span className="text-slate-300">Diário + 5 clássicos</span>
             </div>
             <h3 className="font-display text-2xl md:text-3xl leading-none text-white uppercase tracking-wide drop-shadow">
               GRID VCT
             </h3>
             <p className="hidden md:block text-sm text-slate-200/90 leading-relaxed">
-              Cruze transferências e nacionalidades do VCT (2021–2026) com 9 tentativas por tabuleiro.
+              Cruze transferências e nacionalidades do VCT (2021–2026) com 5 vidas — acertos não consomem vida.
             </p>
           </div>
 

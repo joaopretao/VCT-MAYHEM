@@ -32,7 +32,7 @@ import { TeamLogo } from './TeamLogo';
 import { playSelectSound, playRoundLossSound, playRoundWinSound } from '../utils/audio';
 import { Card, PrimaryButton, SecondaryButton, StatPill } from './ui';
 
-const MAX_GRID_ATTEMPTS = 9;
+const MAX_GRID_ATTEMPTS = 5;
 const DAILY_STORAGE_PREFIX = 'vct_grid_daily_v1_';
 const DAILY_STREAK_KEY = 'vct_grid_daily_streak_v1';
 const CLASSIC_STORAGE_KEY = 'vct_grid_classic_v1';
@@ -155,7 +155,7 @@ export const ValorantGridMode: React.FC = () => {
     initialDaily ? deserializeCells(initialDaily.cells) : createEmptyCells()
   );
   const [attemptsLeft, setAttemptsLeft] = useState<number>(() =>
-    initialDaily ? initialDaily.attemptsLeft : MAX_GRID_ATTEMPTS
+    initialDaily ? Math.min(MAX_GRID_ATTEMPTS, initialDaily.attemptsLeft) : MAX_GRID_ATTEMPTS
   );
   const [hasSurrendered, setHasSurrendered] = useState<boolean>(() =>
     initialDaily ? Boolean(initialDaily.hasSurrendered) : false
@@ -312,7 +312,9 @@ export const ValorantGridMode: React.FC = () => {
     if (targetMode === 'daily') {
       const saved = loadDailyState(todayKey);
       const nextCells = saved ? deserializeCells(saved.cells) : createEmptyCells();
-      const nextAttempts = saved ? saved.attemptsLeft : MAX_GRID_ATTEMPTS;
+      const nextAttempts = saved
+        ? Math.min(MAX_GRID_ATTEMPTS, saved.attemptsLeft)
+        : MAX_GRID_ATTEMPTS;
       const nextSurrender = saved ? Boolean(saved.hasSurrendered) : false;
       const nextSolved = nextCells.reduce((acc, r) => acc + r.filter(c => c.isSolved).length, 0);
       const alreadyDone = nextSolved === 9 || nextAttempts <= 0 || nextSurrender;
@@ -327,7 +329,9 @@ export const ValorantGridMode: React.FC = () => {
     const targetPuzzle = GRID_PUZZLES[classicIdx] || GRID_PUZZLES[0];
     const savedClassic = classicStates[targetPuzzle.id];
     const nextCells = savedClassic ? deserializeCells(savedClassic.cells) : createEmptyCells();
-    const nextAttempts = savedClassic ? savedClassic.attemptsLeft : MAX_GRID_ATTEMPTS;
+    const nextAttempts = savedClassic
+      ? Math.min(MAX_GRID_ATTEMPTS, savedClassic.attemptsLeft)
+      : MAX_GRID_ATTEMPTS;
     const nextSurrender = savedClassic ? Boolean(savedClassic.hasSurrendered) : false;
     const nextSolved = nextCells.reduce((acc, r) => acc + r.filter(c => c.isSolved).length, 0);
     const alreadyDone = nextSolved === 9 || nextAttempts <= 0 || nextSurrender;
@@ -456,7 +460,6 @@ export const ValorantGridMode: React.FC = () => {
       };
       return copy;
     });
-    setAttemptsLeft(prev => Math.max(0, prev - 1));
     setActiveCell(null);
   };
 
@@ -877,8 +880,9 @@ export const ValorantGridMode: React.FC = () => {
             <span>Regras do Grid VCT (Transferências &amp; Nacionalidades)</span>
           </div>
           <p>
-            1. Você tem <strong className="text-white">{MAX_GRID_ATTEMPTS} vidas (tentativas)</strong>{' '}
-            para preencher as 9 células. Cada célula exige um pro player que cumpra{' '}
+            1. Você tem <strong className="text-white">{MAX_GRID_ATTEMPTS} vidas</strong> — acertar uma
+            célula <strong className="text-emerald-400">não consome vida</strong>; você só perde 1 vida
+            quando errar um palpite. Cada célula exige um pro player que cumpra{' '}
             <strong className="text-[#e2b714]">simultaneamente</strong> o critério da linha e o da
             coluna. O gabarito só é liberado após o fim da partida.
           </p>

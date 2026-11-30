@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Trophy,
   Award,
@@ -20,6 +20,8 @@ import {
   Sparkles,
   Filter,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   CampaignHistory,
@@ -69,24 +71,21 @@ const STAGE_NAMES_PT: Record<string, string> = {
   finals: 'Final',
 };
 
-const DIFFICULTY_META: Record<Difficulty, { label: string; color: string; bg: string; border: string }> = {
+const DIFFICULTY_META: Record<Difficulty, { label: string; color: string; accent: string }> = {
   normal: {
     label: 'Normal',
-    color: '#34d399',
-    bg: 'rgba(16, 185, 129, 0.14)',
-    border: 'rgba(16, 185, 129, 0.4)',
+    color: '#6ee7b7',
+    accent: '#10b981',
   },
   hard: {
     label: 'Difícil',
     color: '#fde047',
-    bg: 'rgba(226, 183, 20, 0.15)',
-    border: 'rgba(226, 183, 20, 0.45)',
+    accent: '#e2b714',
   },
   master: {
     label: 'Master',
     color: '#fda4af',
-    bg: 'rgba(255, 70, 85, 0.18)',
-    border: 'rgba(255, 70, 85, 0.5)',
+    accent: '#ff4655',
   },
 };
 
@@ -157,6 +156,37 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
   const [campaignFilter, setCampaignFilter] = useState<CampaignFilter>('all');
   const [achievementFilter, setAchievementFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const [shelfScroll, setShelfScroll] = useState<{ canLeft: boolean; canRight: boolean }>({
+    canLeft: false,
+    canRight: false,
+  });
+
+  const updateShelfScroll = useCallback(() => {
+    const el = shelfRef.current;
+    if (!el) return;
+    setShelfScroll({
+      canLeft: el.scrollLeft > 4,
+      canRight: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  }, []);
+
+  const scrollShelfBy = (delta: number) => {
+    const el = shelfRef.current;
+    if (!el) return;
+    playSelectSound();
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    updateShelfScroll();
+    const raf = requestAnimationFrame(updateShelfScroll);
+    window.addEventListener('resize', updateShelfScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateShelfScroll);
+    };
+  }, [updateShelfScroll, history.length]);
 
   const markImgError = (key: string) => {
     setImgErrors(prev => (prev[key] ? prev : { ...prev, [key]: true }));
@@ -455,19 +485,16 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
             <span className="vct-slash h-9" aria-hidden />
 
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-mono-vct font-bold text-[#e2b714] uppercase tracking-widest">
+              <div className="flex items-center gap-2 flex-wrap font-mono-vct text-xs uppercase tracking-widest">
+                <span className="font-bold text-[#e2b714]">
                   Champions Mayhem · Hall da Fama
                 </span>
-                <span
-                  className="text-[10px] font-mono-vct font-bold uppercase px-2 py-0.5 rounded-[2px] border"
-                  style={{
-                    color: equippedFrame.accentColor,
-                    borderColor: equippedFrame.borderColor,
-                    backgroundColor: 'rgba(6, 10, 17, 0.85)',
-                  }}
-                >
-                  Moldura: {equippedFrame.name}
+                <span className="text-white/20" aria-hidden>|</span>
+                <span className="text-[11px] font-semibold text-slate-300">
+                  Moldura{' '}
+                  <strong style={{ color: equippedFrame.accentColor }}>
+                    {equippedFrame.name}
+                  </strong>
                 </span>
               </div>
               <h2 className="text-3xl sm:text-5xl font-display font-bold text-white uppercase tracking-wide leading-[0.95] mt-1">
@@ -489,9 +516,9 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                     onClearHistory();
                   }
                 }}
-                className="px-3 py-1.5 rounded-[3px] border border-rose-500/35 bg-[#170c10]/90 hover:bg-rose-950/70 text-rose-300 text-xs font-mono-vct font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 rounded-[2px] border border-white/[0.10] hover:border-rose-500/45 bg-white/[0.03] hover:bg-white/[0.06] text-slate-400 hover:text-rose-300 text-[11px] font-mono-vct font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                <Trash2 className="w-3.5 h-3.5" />
                 <span>Limpar histórico</span>
               </button>
             )}
@@ -568,75 +595,132 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
           </div>
         </div>
 
-        {/* Trophy Shelf Showcase (clickable plaques for every championship won) */}
+        {/* Trophy Shelf Showcase (horizontally scrollable with arrow buttons + mouse wheel) */}
         {championCampaigns.length > 0 && (
           <div className="relative z-10 mt-4 pt-4 border-t border-white/[0.08]">
             <div className="flex items-center justify-between gap-2 mb-2.5">
-              <span className="text-[11px] font-mono-vct font-bold uppercase tracking-widest text-[#e2b714] flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5" />
-                Estante de Taças Conquistadas ({championCampaigns.length})
-              </span>
-              <span className="hidden sm:inline text-[11px] font-mono-vct text-slate-400">
-                Clique em uma taça para ver o elenco campeão
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="text-[11px] font-mono-vct font-bold uppercase tracking-widest text-[#e2b714] flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5" />
+                  Estante de Taças Conquistadas ({championCampaigns.length})
+                </span>
+                <span className="hidden md:inline text-[11px] font-mono-vct text-slate-400">
+                  · Clique em uma taça para ir ao elenco
+                </span>
+              </div>
+
+              {(shelfScroll.canLeft || shelfScroll.canRight) && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={!shelfScroll.canLeft}
+                    onClick={() => scrollShelfBy(-440)}
+                    aria-label="Rolar taças para a esquerda"
+                    className={`w-7 h-7 rounded-[2px] border flex items-center justify-center transition-colors ${
+                      shelfScroll.canLeft
+                        ? 'bg-[#070b12] border-white/15 hover:border-white/40 text-white cursor-pointer'
+                        : 'bg-[#070b12]/50 border-white/[0.06] text-slate-600 cursor-not-allowed'
+                    }`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!shelfScroll.canRight}
+                    onClick={() => scrollShelfBy(440)}
+                    aria-label="Rolar taças para a direita"
+                    className={`w-7 h-7 rounded-[2px] border flex items-center justify-center transition-colors ${
+                      shelfScroll.canRight
+                        ? 'bg-[#070b12] border-white/15 hover:border-white/40 text-white cursor-pointer'
+                        : 'bg-[#070b12]/50 border-white/[0.06] text-slate-600 cursor-not-allowed'
+                    }`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 scrollbar-none">
-              {championCampaigns.map((camp, idx) => {
-                const diffMeta = DIFFICULTY_META[camp.difficulty] || DIFFICULTY_META.normal;
-                const accent = camp.teamColor || '#e2b714';
-                return (
-                  <button
-                    key={camp.id}
-                    type="button"
-                    onClick={() => jumpToCampaign(camp.id)}
-                    className="group/cup relative shrink-0 w-[190px] sm:w-[205px] rounded-[4px] border border-amber-500/35 hover:border-[#fde047] bg-[#070b12]/90 p-2.5 flex items-center gap-2.5 text-left transition-all cursor-pointer overflow-hidden vct-trophy-sheen"
-                  >
-                    <div
-                      className="absolute inset-y-0 left-0 w-[3px]"
-                      style={{ backgroundColor: accent }}
-                      aria-hidden
-                    />
-                    <div className="relative w-8 h-12 shrink-0 flex items-center justify-center">
-                      <img
-                        src="/brand/champions-trophy.png"
-                        alt=""
-                        aria-hidden="true"
-                        className="h-full w-auto object-contain drop-shadow-[0_3px_8px_rgba(226,183,20,0.45)] group-hover/cup:scale-105 transition-transform"
+            <div className="relative">
+              {shelfScroll.canLeft && (
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-0 w-10 z-10 bg-gradient-to-r from-[#070b12] to-transparent"
+                  aria-hidden
+                />
+              )}
+              {shelfScroll.canRight && (
+                <div
+                  className="pointer-events-none absolute inset-y-0 right-0 w-12 z-10 bg-gradient-to-l from-[#070b12] to-transparent"
+                  aria-hidden
+                />
+              )}
+
+              <div
+                ref={shelfRef}
+                onScroll={updateShelfScroll}
+                onWheel={e => {
+                  const el = shelfRef.current;
+                  if (!el || el.scrollWidth <= el.clientWidth) return;
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.preventDefault();
+                    el.scrollLeft += e.deltaY;
+                  }
+                }}
+                className="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 scroll-smooth"
+              >
+                {championCampaigns.map((camp, idx) => {
+                  const accent = camp.teamColor || '#e2b714';
+                  return (
+                    <button
+                      key={camp.id}
+                      type="button"
+                      onClick={() => jumpToCampaign(camp.id)}
+                      className="group/cup relative shrink-0 w-[195px] sm:w-[210px] rounded-[4px] border border-amber-500/30 hover:border-[#fde047] bg-[#070b12]/90 p-2.5 flex items-center gap-2.5 text-left transition-all cursor-pointer overflow-hidden vct-trophy-sheen"
+                    >
+                      <div
+                        className="absolute inset-y-0 left-0 w-[3px]"
+                        style={{ backgroundColor: accent }}
+                        aria-hidden
                       />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1">
-                        <TeamCrest
-                          emblemId={camp.teamEmblemId}
-                          color={camp.teamColor}
-                          logoTeamKey={camp.teamLogoKey}
-                          size="xs"
+                      <div className="relative w-8 h-12 shrink-0 flex items-center justify-center">
+                        <img
+                          src="/brand/champions-trophy.png"
+                          alt=""
+                          aria-hidden="true"
+                          className="h-full w-auto object-contain drop-shadow-[0_3px_8px_rgba(226,183,20,0.45)] group-hover/cup:scale-105 transition-transform"
                         />
-                        <span className="font-display text-lg leading-none text-white uppercase tracking-wide truncate">
-                          {camp.teamName || `Título #${championCampaigns.length - idx}`}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <TeamCrest
+                            emblemId={camp.teamEmblemId}
+                            color={camp.teamColor}
+                            logoTeamKey={camp.teamLogoKey}
+                            size="xs"
+                          />
+                          <span className="font-display text-lg leading-none text-white uppercase tracking-wide truncate">
+                            {camp.teamName || `Título #${championCampaigns.length - idx}`}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 font-mono-vct text-[10px]">
+                          <span className="text-amber-300 font-bold tabular-nums">
+                            {camp.overallRating} OVR
+                          </span>
+                          {camp.seriesScore && (
+                            <>
+                              <span className="text-white/20" aria-hidden>·</span>
+                              <span className="text-slate-300 tabular-nums">{camp.seriesScore}</span>
+                            </>
+                          )}
+                        </div>
+                        <span className="block text-[10px] font-mono-vct text-slate-400 truncate mt-0.5">
+                          MVP: <strong className="text-slate-200">{camp.mvp || '—'}</strong>
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5 mt-1 flex-wrap font-mono-vct text-[10px]">
-                        <span
-                          className="px-1.5 py-[1px] rounded-[2px] font-bold uppercase border"
-                          style={{
-                            color: diffMeta.color,
-                            backgroundColor: diffMeta.bg,
-                            borderColor: diffMeta.border,
-                          }}
-                        >
-                          {diffMeta.label}
-                        </span>
-                        <span className="text-amber-300 font-bold">{camp.overallRating} OVR</span>
-                      </div>
-                      <span className="block text-[10px] font-mono-vct text-slate-400 truncate mt-0.5">
-                        MVP: <strong className="text-slate-200">{camp.mvp || '—'}</strong>
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
@@ -681,7 +765,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                 Mais Escalado
               </span>
               {careerInsights.topPlayer && (
-                <span className="font-mono-vct text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] bg-white/[0.07] border border-white/10 text-white">
+                <span className="font-mono-vct text-xs font-bold text-slate-200 tabular-nums">
                   {careerInsights.topPlayer.picks}x
                 </span>
               )}
@@ -768,7 +852,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                 Lenda dos MVPs
               </span>
               {careerInsights.topMvp && (
-                <span className="font-mono-vct text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] bg-amber-500/15 border border-amber-500/40 text-amber-300">
+                <span className="font-mono-vct text-xs font-bold text-[#fde047] tabular-nums">
                   {careerInsights.topMvp.mvps}x MVP
                 </span>
               )}
@@ -850,7 +934,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                 Org Mais Recrutada
               </span>
               {careerInsights.topOrg && (
-                <span className="font-mono-vct text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] bg-white/[0.07] border border-white/10 text-white">
+                <span className="font-mono-vct text-xs font-bold text-slate-200 tabular-nums">
                   {careerInsights.topOrg.picks} picks
                 </span>
               )}
@@ -918,7 +1002,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                       Bônus Favorito
                     </span>
                     {mostUsedBonus && (
-                      <span className="font-mono-vct text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] bg-white/[0.07] border border-white/10 text-white">
+                      <span className="font-mono-vct text-xs font-bold text-slate-200 tabular-nums">
                         {mostUsedBonus.count}x
                       </span>
                     )}
@@ -1039,7 +1123,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
         {/* Campaign Filters */}
         {activeTab === 'campaigns' && history.length > 0 && (
           <div className="flex items-center gap-1.5 text-xs font-mono-vct flex-wrap">
-            <Filter className="w-3.5 h-3.5 text-slate-400 hidden sm:inline mr-0.5" />
+            <Filter className="w-3.5 h-3.5 text-slate-500 hidden sm:inline mr-0.5" />
             {(
               [
                 { id: 'all', label: `Todas (${history.length})` },
@@ -1057,8 +1141,8 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                 }}
                 className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
                   campaignFilter === f.id
-                    ? 'bg-[#ff4655]/18 border-[#ff4655]/60 text-white font-bold'
-                    : 'bg-[#0b0e14]/70 border-white/10 text-slate-300 hover:text-white hover:border-white/25'
+                    ? 'bg-[#060a12] border-white/15 border-b-2 border-b-[#ff4655] text-white font-bold'
+                    : 'bg-transparent border-white/[0.08] text-slate-400 hover:text-white hover:border-white/20'
                 }`}
               >
                 {f.label}
@@ -1073,10 +1157,10 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
             <button
               type="button"
               onClick={() => setAchievementFilter('all')}
-              className={`px-2.5 py-1 rounded-[2px] transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
                 achievementFilter === 'all'
-                  ? 'bg-[#1e2531] text-white font-bold border border-white/15'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#060a12] text-white font-bold border-white/15 border-b-2 border-b-white'
+                  : 'border-white/[0.08] text-slate-400 hover:text-white'
               }`}
             >
               Todas ({achievements.length})
@@ -1084,10 +1168,10 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
             <button
               type="button"
               onClick={() => setAchievementFilter('unlocked')}
-              className={`px-2.5 py-1 rounded-[2px] transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
                 achievementFilter === 'unlocked'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#060a12] text-emerald-300 border-white/15 border-b-2 border-b-emerald-400 font-bold'
+                  : 'border-white/[0.08] text-slate-400 hover:text-white'
               }`}
             >
               Desbloqueadas ({unlockedCount})
@@ -1095,10 +1179,10 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
             <button
               type="button"
               onClick={() => setAchievementFilter('locked')}
-              className={`px-2.5 py-1 rounded-[2px] transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
                 achievementFilter === 'locked'
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#060a12] text-rose-300 border-white/15 border-b-2 border-b-rose-500 font-bold'
+                  : 'border-white/[0.08] text-slate-400 hover:text-white'
               }`}
             >
               Bloqueadas ({achievements.length - unlockedCount})
@@ -1160,37 +1244,31 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                         )}
 
                         {camp.wonChampionship ? (
-                          <span className="px-2.5 py-1 rounded-[2px] bg-amber-500/20 text-[#fde047] text-xs font-mono-vct font-bold uppercase tracking-wider flex items-center gap-1.5 border border-amber-500/45">
-                            <Trophy className="w-3.5 h-3.5" />
+                          <span className="px-2.5 py-1 rounded-[2px] bg-[#060a12] border border-white/[0.10] border-l-2 border-l-[#e2b714] text-[#fde047] text-[11px] font-mono-vct font-bold uppercase tracking-wider flex items-center gap-1.5">
+                            <Trophy className="w-3.5 h-3.5 text-[#e2b714]" />
                             <span>Campeão{camp.seriesScore ? ` · ${camp.seriesScore}` : ''}</span>
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 rounded-[2px] bg-[#0b0e14] text-slate-200 text-xs font-mono-vct font-bold uppercase tracking-wider border border-white/12">
+                          <span className="px-2.5 py-1 rounded-[2px] bg-[#060a12] border border-white/[0.10] border-l-2 border-l-slate-500 text-slate-200 text-[11px] font-mono-vct font-bold uppercase tracking-wider">
                             Caiu: {STAGE_NAMES_PT[camp.stageReached] || camp.stageReached}
                             {camp.seriesScore ? ` (${camp.seriesScore})` : ''}
                           </span>
                         )}
 
+                        {/* Clean VCT HUD Difficulty Indicator (only in History) */}
                         <span
-                          className="font-mono-vct text-[11px] font-bold uppercase px-2 py-0.5 rounded-[2px] border"
+                          className="inline-flex items-center gap-1.5 font-mono-vct text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-[2px] bg-[#060a12] border border-white/[0.10] border-l-2"
                           style={{
                             color: diffMeta.color,
-                            backgroundColor: diffMeta.bg,
-                            borderColor: diffMeta.border,
+                            borderLeftColor: diffMeta.accent,
                           }}
                         >
                           {diffMeta.label}
                         </span>
 
                         {camp.runRule && camp.runRule !== 'standard' && (
-                          <span className="font-mono-vct text-[11px] font-bold px-2 py-0.5 rounded-[2px] bg-[#0b0e14] border border-white/15 text-[#e2b714]">
+                          <span className="font-mono-vct text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-[2px] bg-[#060a12] border border-white/[0.10] border-l-2 border-l-[#38bdf8] text-slate-200">
                             {getRunRuleMeta(camp.runRule).label}
-                          </span>
-                        )}
-
-                        {camp.isDaily && (
-                          <span className="font-mono-vct text-[11px] font-bold px-2 py-0.5 rounded-[2px] bg-[#e2b714]/15 border border-[#e2b714]/40 text-[#fde047]">
-                            Diário
                           </span>
                         )}
 
@@ -1292,9 +1370,9 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                                 {isMvp && (
                                   <span
                                     title="MVP da Campanha"
-                                    className="px-1.5 py-[1px] rounded-[2px] bg-[#e2b714]/20 border border-[#e2b714]/55 text-[#fde047] font-mono-vct text-[9px] font-bold uppercase flex items-center gap-0.5"
+                                    className="text-[#fde047] font-mono-vct text-[9px] font-bold uppercase flex items-center gap-0.5"
                                   >
-                                    <Crown className="w-2.5 h-2.5" />
+                                    <Crown className="w-2.5 h-2.5 text-[#e2b714]" />
                                     MVP
                                   </span>
                                 )}

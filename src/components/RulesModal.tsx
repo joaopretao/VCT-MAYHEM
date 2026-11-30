@@ -153,7 +153,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
                 <span>Mercado Entre Séries &amp; Regras Especiais</span>
               </div>
               <p className="text-slate-300 leading-relaxed">
-                Cada série disputada rende créditos (4 cr. padrão ou 6 cr. em vitória limpa) para contratar troca pontual de atleta (5 cr.), comprar até 3 Bônus Mayhem por run (4 cr.), rerolar a oferta (2 cr.) ou ativar buffs táticos para a série seguinte (3 cr.). Você também pode jogar o <strong className="text-white">Draft do Dia</strong> ou ativar regras como <strong className="text-white">Só BR</strong>, <strong className="text-white">Sem Reroll</strong>, <strong className="text-white">Só 2022</strong> e <strong className="text-white">Só Campeões</strong>.
+                Cada série disputada rende créditos (4 cr. padrão ou 6 cr. em vitória limpa) para contratar troca pontual de atleta (5 cr.), comprar até 3 Bônus Mayhem por run (4 cr.), rerolar a oferta (2 cr.) ou ativar buffs táticos para a série seguinte (3 cr.). Você também pode ativar regras especiais como <strong className="text-white">Só BR</strong>, <strong className="text-white">Sem Reroll</strong>, <strong className="text-white">Só 2022</strong> e <strong className="text-white">Só Campeões</strong>.
               </p>
             </div>
 
@@ -188,7 +188,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
                   01 · Times × Nacionalidades
                 </span>
                 <p className="text-slate-300 leading-relaxed">
-                  Preencha as 9 células usando até <strong className="text-white">9 vidas</strong>, sem repetir jogadores no mesmo tabuleiro. Cada célula exige um atleta que cumpra a linha e a coluna ao mesmo tempo:
+                  Preencha as 9 células com <strong className="text-white">5 vidas</strong> (só perde vida quando errar; acertos não consomem vida), sem repetir jogadores no mesmo tabuleiro. Cada célula exige um atleta que cumpra a linha e a coluna ao mesmo tempo:
                 </p>
                 <ul className="text-slate-300 space-y-1 pt-1 list-disc list-inside">
                   <li><strong className="text-white">Time × Time:</strong> passou pelas duas equipes no VCT (2021–2026).</li>

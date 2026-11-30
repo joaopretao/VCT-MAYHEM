@@ -31,7 +31,7 @@ export const GridResultModal: React.FC<GridResultModalProps> = ({
   totalScore,
   solvedCount,
   attemptsLeft = 0,
-  maxAttempts = 9,
+  maxAttempts = 5,
   hasSurrendered = false,
   onViewSolutions,
   onNextPuzzle,
@@ -140,8 +140,8 @@ ${solvedCount}/9 células · ${totalScore}/${maxPossible} pts · Rank: ${rank.ti
           </div>
 
           <span
-            className="text-xs font-mono-vct font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[2px] border inline-block mb-1.5"
-            style={{ color: rank.color, borderColor: `${rank.color}40`, backgroundColor: `${rank.color}15` }}
+            className="text-xs font-mono-vct font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[2px] bg-[#060a12] border border-white/10 border-l-2 inline-block mb-1.5"
+            style={{ color: rank.color, borderLeftColor: rank.color }}
           >
             {rank.title}
           </span>
