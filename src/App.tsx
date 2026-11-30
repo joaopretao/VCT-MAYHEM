@@ -1,19 +1,47 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Navbar, TabId } from './components/Navbar';
 import { HomeScreen } from './components/HomeScreen';
 import { AppBackground, AppBackdropConfig } from './components/AppBackground';
-import { ValorantDraftBoard } from './components/ValorantDraftBoard';
-import { PlayerModal } from './components/PlayerModal';
-import { TournamentSimulation } from './components/TournamentSimulation';
-import { TriviaMode } from './components/TriviaMode';
-import { ValorantGridMode } from './components/ValorantGridMode';
-import { TrophyRoomModal } from './components/TrophyRoomModal';
-import { RulesModal } from './components/RulesModal';
-import { OpponentBansModal } from './components/OpponentBansModal';
-import { MayhemBonusModal } from './components/MayhemBonusModal';
 import { TeamIdentityModal, DEFAULT_TEAM_IDENTITY } from './components/TeamCrest';
 import { DraftTutorialModal, hasSeenDraftTutorial } from './components/DraftTutorialModal';
+
+const ValorantDraftBoard = lazy(() =>
+  import('./components/ValorantDraftBoard').then(m => ({ default: m.ValorantDraftBoard }))
+);
+const PlayerModal = lazy(() =>
+  import('./components/PlayerModal').then(m => ({ default: m.PlayerModal }))
+);
+const TournamentSimulation = lazy(() =>
+  import('./components/TournamentSimulation').then(m => ({ default: m.TournamentSimulation }))
+);
+const TriviaMode = lazy(() =>
+  import('./components/TriviaMode').then(m => ({ default: m.TriviaMode }))
+);
+const ValorantGridMode = lazy(() =>
+  import('./components/ValorantGridMode').then(m => ({ default: m.ValorantGridMode }))
+);
+const TrophyRoomModal = lazy(() =>
+  import('./components/TrophyRoomModal').then(m => ({ default: m.TrophyRoomModal }))
+);
+const RulesModal = lazy(() =>
+  import('./components/RulesModal').then(m => ({ default: m.RulesModal }))
+);
+const OpponentBansModal = lazy(() =>
+  import('./components/OpponentBansModal').then(m => ({ default: m.OpponentBansModal }))
+);
+const MayhemBonusModal = lazy(() =>
+  import('./components/MayhemBonusModal').then(m => ({ default: m.MayhemBonusModal }))
+);
+
+const ModeLoadingFallback: React.FC = () => (
+  <div className="flex-1 flex flex-col items-center justify-center py-20 gap-3 text-slate-300">
+    <div className="w-8 h-8 rounded-[3px] border-2 border-white/15 border-t-[#ff4655] animate-spin" />
+    <span className="font-mono-vct text-xs uppercase tracking-widest text-slate-400">
+      Carregando módulo...
+    </span>
+  </div>
+);
 import {
   Lineup,
   Role,
@@ -733,7 +761,7 @@ export default function App() {
             )}
 
             {currentTab === 'draft' && (
-              <>
+              <Suspense fallback={<ModeLoadingFallback />}>
                 {!isTournamentActive ? (
                   <ValorantDraftBoard
                     availableTeams={availableTeams}
@@ -785,22 +813,32 @@ export default function App() {
                     onSaveCampaign={handleSaveCampaign}
                   />
                 )}
-              </>
+              </Suspense>
             )}
 
-            {currentTab === 'grid' && <ValorantGridMode />}
+            {currentTab === 'grid' && (
+              <Suspense fallback={<ModeLoadingFallback />}>
+                <ValorantGridMode />
+              </Suspense>
+            )}
 
-            {currentTab === 'trivia' && <TriviaMode />}
+            {currentTab === 'trivia' && (
+              <Suspense fallback={<ModeLoadingFallback />}>
+                <TriviaMode />
+              </Suspense>
+            )}
 
             {currentTab === 'history' && (
-              <TrophyRoomModal
-                history={campaignHistory}
-                records={playerRecords}
-                equippedFrameId={equippedFrameId}
-                onSelectFrame={handleSelectFrame}
-                onClearHistory={handleClearHistory}
-                onClose={() => setCurrentTab('draft')}
-              />
+              <Suspense fallback={<ModeLoadingFallback />}>
+                <TrophyRoomModal
+                  history={campaignHistory}
+                  records={playerRecords}
+                  equippedFrameId={equippedFrameId}
+                  onSelectFrame={handleSelectFrame}
+                  onClearHistory={handleClearHistory}
+                  onClose={() => setCurrentTab('draft')}
+                />
+              </Suspense>
             )}
           </motion.div>
         </AnimatePresence>
@@ -812,59 +850,67 @@ export default function App() {
         </p>
       </footer>
 
-      {/* Roguelike Mayhem Bonus Selection Modal (Pick 2 & Pick 4) */}
-      {pendingBonusChoices && currentTab === 'draft' && !isTournamentActive && (
-        <MayhemBonusModal
-          choices={pendingBonusChoices}
-          stepNumber={bonusPromptStep}
-          lineup={lineup}
-          selectedBonuses={selectedBonuses}
-          difficulty={difficulty}
-          onSelect={handleSelectMayhemBonus}
-        />
-      )}
+      {/* Lazy-Loaded Modals */}
+      <Suspense fallback={null}>
+        {/* Roguelike Mayhem Bonus Selection Modal (Pick 2 & Pick 4) */}
+        {pendingBonusChoices && currentTab === 'draft' && !isTournamentActive && (
+          <MayhemBonusModal
+            choices={pendingBonusChoices}
+            stepNumber={bonusPromptStep}
+            lineup={lineup}
+            selectedBonuses={selectedBonuses}
+            difficulty={difficulty}
+            onSelect={handleSelectMayhemBonus}
+          />
+        )}
 
-      {/* Team Identity Editor Modal */}
-      {showTeamIdentityModal && (
-        <TeamIdentityModal
-          identity={teamIdentity}
-          onSave={setTeamIdentity}
-          onClose={() => setShowTeamIdentityModal(false)}
-        />
-      )}
+        {/* Team Identity Editor Modal */}
+        {showTeamIdentityModal && (
+          <TeamIdentityModal
+            identity={teamIdentity}
+            onSave={setTeamIdentity}
+            onClose={() => setShowTeamIdentityModal(false)}
+          />
+        )}
 
-      {/* First-Run 3-Step Tutorial Modal */}
-      {showTutorialModal && (
-        <DraftTutorialModal onClose={() => setShowTutorialModal(false)} />
-      )}
+        {/* First-Run 3-Step Tutorial Modal */}
+        {showTutorialModal && (
+          <DraftTutorialModal onClose={() => setShowTutorialModal(false)} />
+        )}
 
-      {/* Opponent Bans Modal */}
-      {showBansModal && (
-        <OpponentBansModal
-          bannedPlayers={bannedPlayers}
-          difficulty={difficulty}
-          onClose={() => setShowBansModal(false)}
-        />
-      )}
+        {/* Opponent Bans Modal */}
+        {showBansModal && (
+          <OpponentBansModal
+            bannedPlayers={bannedPlayers}
+            difficulty={difficulty}
+            onClose={() => setShowBansModal(false)}
+          />
+        )}
 
-      {/* Player Stats Inspector Modal */}
-      <PlayerModal
-        player={inspectedPlayer}
-        lineup={lineup}
-        onClose={() => setInspectedPlayer(null)}
-        onAssignToRole={handleAssignRole}
-      />
+        {/* Player Stats Inspector Modal */}
+        {inspectedPlayer && (
+          <PlayerModal
+            player={inspectedPlayer}
+            lineup={lineup}
+            onClose={() => setInspectedPlayer(null)}
+            onAssignToRole={handleAssignRole}
+          />
+        )}
 
-      {/* Rules Guide Modal */}
-      {showRulesModal && (
-        <RulesModal
-          onClose={() => setShowRulesModal(false)}
-          onReplayTutorial={() => {
-            setCurrentTab('draft');
-            setShowTutorialModal(true);
-          }}
-        />
-      )}
+        {/* Contextual Rules Guide Modal */}
+        {showRulesModal && (
+          <RulesModal
+            initialTab={
+              currentTab === 'grid' ? 'grid' : currentTab === 'trivia' ? 'trivia' : 'draft'
+            }
+            onClose={() => setShowRulesModal(false)}
+            onReplayTutorial={() => {
+              setCurrentTab('draft');
+              setShowTutorialModal(true);
+            }}
+          />
+        )}
+      </Suspense>
     </div>
     </MotionConfig>
   );

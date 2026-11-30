@@ -370,10 +370,78 @@ export const ValorantGridMode: React.FC = () => {
     setShowGridPicker(false);
   };
 
+  const prevActiveCellRef = useRef<{ row: number; col: number } | null>(null);
+
+  // Return keyboard focus back onto the grid board when closing the search modal
+  useEffect(() => {
+    const prev = prevActiveCellRef.current;
+    prevActiveCellRef.current = activeCell;
+    if (prev && !activeCell && !isGameOver) {
+      requestAnimationFrame(() => {
+        if (!cells[prev.row]?.[prev.col]?.isSolved) {
+          document.getElementById(`grid-cell-${prev.row}-${prev.col}`)?.focus();
+          return;
+        }
+        // If that cell was just solved, move focus to the next open cell
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            if (!cells[r][c].isSolved) {
+              document.getElementById(`grid-cell-${r}-${c}`)?.focus();
+              return;
+            }
+          }
+        }
+      });
+    }
+  }, [activeCell, isGameOver, cells]);
+
+  // Allow Esc to close solution/surrender drawers in Grid mode
+  useEffect(() => {
+    if (!showSolutionsModal && !showSolutionsWarning) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (showSolutionsWarning) setShowSolutionsWarning(false);
+        else if (showSolutionsModal) setShowSolutionsModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showSolutionsModal, showSolutionsWarning]);
+
   const handleCellClick = (row: number, col: number) => {
     if (isGameOver || cells[row][col].isSolved) return;
     playSelectSound();
     setActiveCell({ row, col });
+  };
+
+  const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) => {
+    if (isGameOver) return;
+    let dr = 0;
+    let dc = 0;
+    if (e.key === 'ArrowRight') dc = 1;
+    else if (e.key === 'ArrowLeft') dc = -1;
+    else if (e.key === 'ArrowDown') dr = 1;
+    else if (e.key === 'ArrowUp') dr = -1;
+    else return;
+
+    e.preventDefault();
+    // Search up to 3 steps along the primary axis, then fall back to scanning other rows/cols
+    let nr = row;
+    let nc = col;
+    for (let step = 0; step < 9; step++) {
+      if (dc !== 0) {
+        nc = (nc + dc + 3) % 3;
+        if (nc === col && step > 0) nr = (nr + dc + 3) % 3;
+      } else {
+        nr = (nr + dr + 3) % 3;
+        if (nr === row && step > 0) nc = (nc + dr + 3) % 3;
+      }
+      if (!cells[nr][nc].isSolved) {
+        document.getElementById(`grid-cell-${nr}-${nc}`)?.focus();
+        return;
+      }
+    }
   };
 
   const handleSelectCorrectPlayer = (player: Player) => {
@@ -642,8 +710,9 @@ export const ValorantGridMode: React.FC = () => {
                     key={`${rIdx}-${cIdx}`}
                     id={`grid-cell-${rIdx}-${cIdx}`}
                     onClick={() => handleCellClick(rIdx, cIdx)}
+                    onKeyDown={e => handleCellKeyDown(e, rIdx, cIdx)}
                     disabled={isSolved || isGameOver}
-                    className={`relative overflow-hidden rounded-[4px] border transition-colors flex flex-col items-center justify-center text-center select-none ${
+                    className={`relative overflow-hidden rounded-[4px] border transition-colors flex flex-col items-center justify-center text-center select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4655] focus-visible:border-[#ff4655] ${
                       isSolved
                         ? 'p-0 bg-[#070b12] border-emerald-500/65 cursor-default shadow-[inset_0_0_0_1px_rgba(16,185,129,0.2)]'
                         : isGameOver

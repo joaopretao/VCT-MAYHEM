@@ -43,6 +43,18 @@ export const GridResultModal: React.FC<GridResultModalProps> = ({
 }) => {
   const [copied, setCopied] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const maxPossible = 540;
