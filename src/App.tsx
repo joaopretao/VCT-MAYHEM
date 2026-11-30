@@ -836,6 +836,11 @@ export default function App() {
                   equippedFrameId={equippedFrameId}
                   onSelectFrame={handleSelectFrame}
                   onClearHistory={handleClearHistory}
+                  onReplaySeed={({ seed, difficulty: targetDiff, rule }) => {
+                    setDifficulty(targetDiff);
+                    initializeDraftRun(targetDiff, true, { seed, rule, isDaily: false });
+                    setCurrentTab('draft');
+                  }}
                   onClose={() => setCurrentTab('draft')}
                 />
               </Suspense>
