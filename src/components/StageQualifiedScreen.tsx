@@ -186,7 +186,7 @@ export const StageQualifiedScreen: React.FC<StageQualifiedScreenProps> = ({
                   {seriesMvp.player.countryCode && (
                     <CountryFlag code={seriesMvp.player.countryCode} size="xs" />
                   )}
-                  {seriesMvp.player.trait && <TraitBadge trait={seriesMvp.player.trait} iconOnly size="xs" />}
+                  {seriesMvp.player.trait && <TraitBadge trait={seriesMvp.player.trait} compact />}
                   <span className="text-xs font-mono-vct text-slate-300 truncate">
                     · {seriesMvp.player.signatureAgent}
                   </span>

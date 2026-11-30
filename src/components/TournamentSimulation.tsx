@@ -72,7 +72,7 @@ import {
 } from '../utils/shop';
 import { TeamLogo } from './TeamLogo';
 import { TeamCrest, DEFAULT_TEAM_IDENTITY } from './TeamCrest';
-import { TraitBadge } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
 import { RoleEmblem } from './RoleEmblem';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountryFlag } from './CountryFlag';
@@ -1152,8 +1152,9 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
 
                   const reactionAnimCls = reaction ? `vct-react-${reaction}-${parity}` : '';
 
+                  const traitTheme = p?.trait ? getTraitVisualTheme(p.trait) : null;
                   let rowBorderCls = 'border-white/[0.11] bg-[#070b12]/80';
-                  let edgeBarColor = roleColor;
+                  let edgeBarColor = traitTheme ? traitTheme.accent : roleColor;
                   let agentOpacityCls = 'opacity-40';
                   let reactionBadge: { label: string; cls: string } | null = null;
 
@@ -1195,10 +1196,14 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                   return (
                     <div
                       key={role}
+                      style={!reaction && traitTheme ? { borderColor: traitTheme.border } : undefined}
                       className={`relative h-[54px] rounded-[4px] overflow-hidden border flex items-center justify-between gap-2 px-2.5 transition-colors duration-200 ${rowBorderCls} ${reactionAnimCls}`}
                     >
                       {reaction === 'clutch' && latestEvent && (
                         <div key={`sheen-${latestEvent.id}`} className="vct-sheen-once z-20" aria-hidden />
+                      )}
+                      {p?.trait && !isNegativeReaction && (
+                        <TraitCardBackdrop trait={p.trait} variant="compact" />
                       )}
                       <div
                         className="absolute inset-y-0 left-0 w-[3px] z-20 transition-colors duration-200"
@@ -1217,8 +1222,9 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                       <div
                         className="pointer-events-none absolute inset-0"
                         style={{
-                          background:
-                            'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.68) 58%, rgba(6,10,17,0.32) 100%)',
+                          background: traitTheme && !isNegativeReaction
+                            ? 'linear-gradient(90deg, rgba(6,10,17,0.88) 0%, rgba(6,10,17,0.58) 56%, rgba(6,10,17,0.22) 100%)'
+                            : 'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.68) 58%, rgba(6,10,17,0.32) 100%)',
                         }}
                         aria-hidden
                       />
@@ -1230,7 +1236,11 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                               isNegativeReaction ? 'brightness-75 grayscale-[55%]' : ''
                             }`}
                           >
-                            <PlayerAvatar player={p} size="sm" teamColor={teamIdentity.color} />
+                            <PlayerAvatar
+                              player={p}
+                              size="sm"
+                              teamColor={traitTheme ? traitTheme.accent : teamIdentity.color}
+                            />
                           </div>
                         ) : (
                           <RoleEmblem role={role} size="xs" showBackground={false} />
@@ -1245,7 +1255,7 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                               {p?.ign || '—'}
                             </span>
                             {p?.countryCode && <CountryFlag code={p.countryCode} size="xs" />}
-                            {p?.trait && <TraitBadge trait={p.trait} iconOnly size="xs" />}
+                            {p?.trait && <TraitBadge trait={p.trait} compact />}
                           </div>
                           <span className="block font-mono-vct text-[10px] text-slate-300 leading-none mt-0.5 truncate">
                             {p?.signatureAgent || '—'}

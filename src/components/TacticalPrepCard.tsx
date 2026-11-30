@@ -45,7 +45,7 @@ import { CountryFlag } from './CountryFlag';
 import { RoleEmblem } from './RoleEmblem';
 import { TeamLogo } from './TeamLogo';
 import { TeamCrest } from './TeamCrest';
-import { TraitBadge } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
 import { MayhemBonusChip } from './MayhemBonusChip';
 import { Badge, PrimaryButton } from './ui';
 
@@ -177,13 +177,18 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
     ? AGENT_FULL_PORTRAITS[player.signatureAgent]
     : null;
   const isLeft = side === 'left';
+  const traitTheme = isLeft && player?.trait ? getTraitVisualTheme(player.trait) : null;
 
   const borderColor = isFocused
     ? isFinals
       ? 'rgba(226, 183, 20, 0.75)'
+      : traitTheme
+      ? traitTheme.borderHover
       : `${teamColor}cc`
     : spotlightBadge
     ? 'rgba(226, 183, 20, 0.50)'
+    : traitTheme
+    ? traitTheme.border
     : 'rgba(255, 255, 255, 0.13)';
 
   return (
@@ -194,19 +199,21 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
         isFinals ? 'h-[82px] xl:h-[90px]' : 'h-[74px] xl:h-[82px]'
       } ${isDimmed ? 'opacity-70' : 'opacity-100'} ${
         isFocused ? 'scale-[1.012] z-10 shadow-xl' : 'shadow-md'
-      }`}
+      } ${traitTheme?.isLegendary ? 'vct-trophy-sheen' : ''}`}
       style={{
         borderColor,
-        backgroundColor: 'rgba(9, 13, 21, 0.82)',
+        backgroundColor: 'rgba(9, 13, 21, 0.86)',
         boxShadow: isFocused
-          ? `0 12px 30px -10px ${isFinals ? '#e2b71455' : `${teamColor}66`}`
+          ? `0 12px 30px -10px ${
+              isFinals ? '#e2b71455' : `${traitTheme ? traitTheme.accent : teamColor}66`
+            }`
           : undefined,
       }}
     >
       {/* Accent edge bar */}
       <div
         className={`absolute inset-y-0 w-[3px] z-20 ${isLeft ? 'left-0' : 'right-0'}`}
-        style={{ backgroundColor: spotlightBadge ? '#e2b714' : teamColor }}
+        style={{ backgroundColor: spotlightBadge ? '#e2b714' : traitTheme ? traitTheme.accent : teamColor }}
         aria-hidden
       />
 
@@ -215,18 +222,22 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
         <PlayerSquarePortrait
           player={player}
           role={role}
-          accentColor={teamColor}
+          accentColor={traitTheme ? traitTheme.accent : teamColor}
           side="left"
           sizeClass={isFinals ? 'w-[78px] xl:w-[88px]' : 'w-[72px] xl:w-[80px]'}
         />
       )}
 
-      {/* BANNER WITH AGENT IN THE BACKGROUND ("BONECO NO FUNDO") */}
+      {/* BANNER WITH MASTERY TRAIT BACKDROP + AGENT IN THE BACKGROUND */}
       <div
         className={`relative flex-1 min-w-0 overflow-hidden flex flex-col justify-center px-3 xl:px-3.5 ${
           isLeft ? 'text-left' : 'text-right'
         }`}
       >
+        {isLeft && player?.trait && (
+          <TraitCardBackdrop trait={player.trait} variant="banner" side={side} />
+        )}
+
         {/* Crisp Agent Artwork in Background ("Boneco no fundo", no blur) — slides in 60ms after card */}
         {agentPortrait && (
           <motion.img
@@ -243,12 +254,14 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
           />
         )}
 
-        {/* Directional dark readability veil + subtle team tint */}
+        {/* Directional dark readability veil + subtle team/trait tint */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background: isLeft
-              ? `linear-gradient(90deg, rgba(7,10,16,0.90) 0%, rgba(7,10,16,0.62) 55%, ${teamColor}22 100%)`
+              ? traitTheme
+                ? `linear-gradient(90deg, rgba(7,10,16,0.88) 0%, rgba(7,10,16,0.52) 52%, ${traitTheme.accent}18 100%)`
+                : `linear-gradient(90deg, rgba(7,10,16,0.90) 0%, rgba(7,10,16,0.62) 55%, ${teamColor}22 100%)`
               : `linear-gradient(270deg, rgba(7,10,16,0.90) 0%, rgba(7,10,16,0.62) 55%, ${teamColor}22 100%)`,
           }}
           aria-hidden
@@ -344,7 +357,7 @@ const MirroredPlayerCard: React.FC<MirroredPlayerCardProps> = ({
               <CountryFlag code={player.countryCode} size="xs" />
             )}
             {isLeft && player?.trait && (
-              <TraitBadge trait={player.trait} iconOnly size="xs" />
+              <TraitBadge trait={player.trait} compact />
             )}
             {isLeft && player?.isChampionsWinner && (
               <span

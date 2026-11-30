@@ -293,6 +293,17 @@
     will-change: transform, opacity;
   }
 
+  /* Subtle Mastery-style vertical scrolling watermark for Trait player cards */
+  .vct-trait-marquee-y {
+    animation: vct-trait-drift-y 14s linear infinite;
+    will-change: transform;
+  }
+
+  .vct-trait-marquee-y-slow {
+    animation: vct-trait-drift-y 20s linear infinite;
+    will-change: transform;
+  }
+
   /* Live simulation per-round player reactions (paired A/B keyframes so consecutive rounds re-trigger smoothly with zero DOM remount) */
   .vct-react-good-a {
     animation: vct-react-good-a 0.36s cubic-bezier(0.22, 1, 0.36, 1);
@@ -359,6 +370,15 @@
   100% {
     transform: translateX(115%) skewX(-24deg);
     opacity: 0;
+  }
+}
+
+@keyframes vct-trait-drift-y {
+  0% {
+    transform: translate3d(0, 0%, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
   }
 }
 

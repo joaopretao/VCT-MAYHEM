@@ -303,37 +303,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
               </div>
             </div>
 
-            {/* Trait Section (Full highlight when present, sleek compact bar when standard) */}
+            {/* Trait Section (Full Mastery perk card when present, sleek compact bar when standard) */}
             {player.trait ? (
-              <div
-                className="relative overflow-hidden rounded-[4px] bg-[#060a12] border p-3.5 pl-4"
-                style={{ borderColor: player.trait.badgeBorder }}
-              >
-                <div
-                  className="absolute inset-y-0 left-0 w-[3px]"
-                  style={{ backgroundColor: player.trait.color }}
-                  aria-hidden
-                />
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5" style={{ color: player.trait.color }} />
-                    <span className="text-[11px] font-mono-vct font-bold text-white uppercase tracking-wider">
-                      Característica Especial
-                    </span>
-                  </div>
-                  <span
-                    className="text-[10px] uppercase px-2 py-0.5 rounded-[2px] font-bold font-mono-vct"
-                    style={{
-                      color: player.trait.color,
-                      backgroundColor: player.trait.badgeBg,
-                      border: `1px solid ${player.trait.badgeBorder}`,
-                    }}
-                  >
-                    {player.trait.rarity}
-                  </span>
-                </div>
-                <TraitBadge trait={player.trait} size="md" showDescription={true} />
-              </div>
+              <TraitBadge trait={player.trait} size="md" showDescription={true} />
             ) : (
               <div className="px-3 py-2 rounded-[4px] bg-[#060a12] border border-white/[0.07] flex items-center justify-between text-[11px] font-mono-vct text-slate-400">
                 <span className="uppercase tracking-wider">Característica</span>

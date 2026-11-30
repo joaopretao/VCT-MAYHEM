@@ -28,7 +28,7 @@ import {
 import { playLockSound, playRerollSound } from '../utils/audio';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountryFlag } from './CountryFlag';
-import { TraitBadge } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
 import { MayhemBonusIconSvg } from './MayhemBonusChip';
 
 interface IntermissionShopProps {
@@ -107,6 +107,7 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
             const currentOccupant = lineup[targetRole];
             const canAfford = credits >= PLAYER_SWAP_COST && !offer.swapUsed;
             const roleColor = ROLE_COLORS[targetRole] || '#38bdf8';
+            const traitTheme = player.trait ? getTraitVisualTheme(player.trait) : null;
             const agentPortrait = player.signatureAgent
               ? AGENT_FULL_PORTRAITS[player.signatureAgent]
               : null;
@@ -120,17 +121,27 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                   playLockSound();
                   onSwapPlayer(player, targetRole);
                 }}
-                className={`group/swap relative overflow-hidden p-2.5 pl-3.5 rounded-[4px] border text-left flex items-center justify-between gap-2.5 transition-colors ${
+                style={
+                  traitTheme && canAfford
+                    ? { borderColor: traitTheme.border }
+                    : undefined
+                }
+                className={`group/swap relative overflow-hidden p-2.5 pl-3.5 rounded-[4px] border text-left flex items-center justify-between gap-2.5 transition-all ${
                   canAfford
-                    ? 'bg-[#070b12]/85 border-white/15 hover:border-[#38bdf8] cursor-pointer'
+                    ? traitTheme
+                      ? `bg-[#070b12]/90 hover:brightness-110 cursor-pointer ${
+                          traitTheme.isLegendary ? 'vct-trophy-sheen' : ''
+                        }`
+                      : 'bg-[#070b12]/85 border-white/15 hover:border-[#38bdf8] cursor-pointer'
                     : 'bg-[#070b12]/60 border-white/[0.06] opacity-55 cursor-not-allowed'
                 }`}
               >
                 <div
                   className="absolute inset-y-0 left-0 w-[3px] z-20"
-                  style={{ backgroundColor: roleColor }}
+                  style={{ backgroundColor: traitTheme ? traitTheme.accent : roleColor }}
                   aria-hidden
                 />
+                {player.trait && <TraitCardBackdrop trait={player.trait} variant="banner" />}
                 {agentPortrait && (
                   <img
                     src={agentPortrait}
@@ -145,14 +156,15 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                 <div
                   className="pointer-events-none absolute inset-0"
                   style={{
-                    background:
-                      'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 60%, rgba(6,10,17,0.38) 100%)',
+                    background: traitTheme
+                      ? 'linear-gradient(90deg, rgba(6,10,17,0.88) 0%, rgba(6,10,17,0.58) 56%, rgba(6,10,17,0.22) 100%)'
+                      : 'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 60%, rgba(6,10,17,0.38) 100%)',
                   }}
                   aria-hidden
                 />
 
                 <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                  <PlayerAvatar player={player} size="sm" />
+                  <PlayerAvatar player={player} size="sm" teamColor={traitTheme?.accent} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-display text-xl leading-none uppercase tracking-wide text-white truncate">
@@ -162,7 +174,7 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                       {player.isChampionsWinner && (
                         <Trophy className="w-3 h-3 text-[#e2b714] shrink-0" />
                       )}
-                      {player.trait && <TraitBadge trait={player.trait} iconOnly size="xs" />}
+                      {player.trait && <TraitBadge trait={player.trait} compact />}
                     </div>
                     <span className="text-[11px] font-mono-vct text-slate-200 block truncate mt-0.5">
                       Entra em {ROLE_NAMES_PT[targetRole]} (sai {currentOccupant?.ign || '—'})

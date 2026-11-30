@@ -12,7 +12,7 @@ import { calculateTeamStats } from '../utils/simulation';
 import { playSelectSound, playRosterCompleteSound, playRerollSound } from '../utils/audio';
 import { RoleEmblem } from './RoleEmblem';
 import { TeamLogo } from './TeamLogo';
-import { TraitBadge } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
 import { CountryFlag } from './CountryFlag';
 import { TeamCrest, DEFAULT_TEAM_IDENTITY } from './TeamCrest';
 import { MayhemBonusChip } from './MayhemBonusChip';
@@ -455,6 +455,8 @@ export const LineupBar: React.FC<LineupBarProps> = ({
             realPhotoUrl && !imgErrors[`photo-${portraitKey}`] ? realPhotoUrl : fallbackAgentUrl;
           const usingRealPhoto = portraitUrl === realPhotoUrl && !!realPhotoUrl;
           const isCutoutPng = usingRealPhoto && portraitUrl!.toLowerCase().endsWith('.png');
+          const slotTrait = lockedPlayer?.trait ?? activePlayer?.trait;
+          const traitTheme = slotTrait ? getTraitVisualTheme(slotTrait) : null;
 
           return (
             <motion.div
@@ -472,9 +474,18 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                   onInspectPlayer(lockedPlayer);
                 }
               }}
+              style={
+                lockedPlayer && traitTheme
+                  ? { borderColor: traitTheme.border }
+                  : undefined
+              }
               className={`group/slot relative h-[96px] md:h-[168px] rounded-[4px] border transition-colors duration-150 overflow-hidden flex flex-col justify-between select-none ${
                 lockedPlayer
-                  ? 'bg-[#070b12]/82 border-white/18 cursor-pointer hover:border-white/40'
+                  ? traitTheme
+                    ? `bg-[#070b12]/90 cursor-pointer hover:brightness-110 ${
+                        traitTheme.isLegendary ? 'vct-trophy-sheen' : ''
+                      }`
+                    : 'bg-[#070b12]/82 border-white/18 cursor-pointer hover:border-white/40'
                   : isPreviewTarget
                   ? 'bg-[#ff4655]/15 border-[#ff4655]'
                   : isShiftedDestination
@@ -494,12 +505,14 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                 />
               )}
 
-              {/* Top Role Accent Bar */}
+              {/* Top Role / Trait Accent Bar */}
               <div
-                className="h-[3px] w-full shrink-0"
+                className="h-[3px] w-full shrink-0 relative z-20"
                 style={{
                   backgroundColor: lockedPlayer
-                    ? roleColor
+                    ? traitTheme
+                      ? traitTheme.accent
+                      : roleColor
                     : isPreviewTarget
                     ? '#ff4655'
                     : isShiftedDestination
@@ -552,8 +565,10 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                 ) : null}
               </div>
 
-              {/* Sticker Portrait Frame with Animated Agent Lock-In Backdrop */}
+              {/* Sticker Portrait Frame with Mastery Trait Backdrop & Animated Agent Lock-In */}
               <div className="relative flex-1 min-h-0 flex items-end justify-center overflow-hidden">
+                {slotTrait && <TraitCardBackdrop trait={slotTrait} variant="slot" />}
+
                 <AnimatePresence mode="popLayout">
                   {activePlayer && fallbackAgentUrl && (
                     <motion.img
@@ -578,7 +593,9 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                   className="absolute inset-0 pointer-events-none"
                   style={{
                     background: activePlayer
-                      ? `linear-gradient(180deg, rgba(6,10,17,0.35) 0%, ${activeTeamColor}25 55%, rgba(6,10,17,0.88) 100%)`
+                      ? traitTheme
+                        ? `linear-gradient(180deg, rgba(6,10,17,0.22) 0%, ${traitTheme.accent}1a 55%, rgba(6,10,17,0.82) 100%)`
+                        : `linear-gradient(180deg, rgba(6,10,17,0.35) 0%, ${activeTeamColor}25 55%, rgba(6,10,17,0.88) 100%)`
                       : 'none',
                   }}
                 />
@@ -598,8 +615,10 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                           <div
                             className="my-auto w-11 h-11 md:w-[114px] md:h-[84px] rounded-[2px] overflow-hidden border relative"
                             style={{
-                              background: `radial-gradient(circle at 50% 25%, ${activeTeamColor}45 0%, #0d1118 85%)`,
-                              borderColor: `${activeTeamColor}55`,
+                              background: traitTheme
+                                ? traitTheme.photoRadial
+                                : `radial-gradient(circle at 50% 25%, ${activeTeamColor}45 0%, #0d1118 85%)`,
+                              borderColor: traitTheme ? traitTheme.border : `${activeTeamColor}55`,
                             }}
                           >
                             <img
@@ -638,9 +657,14 @@ export const LineupBar: React.FC<LineupBarProps> = ({
                       )}
 
                       {lockedPlayer?.trait && (
-                        <div className="hidden md:block absolute top-1 right-2 z-20">
-                          <TraitBadge trait={lockedPlayer.trait} iconOnly size="xs" />
-                        </div>
+                        <>
+                          <div className="hidden md:block absolute top-1 right-1.5 z-20">
+                            <TraitBadge trait={lockedPlayer.trait} compact />
+                          </div>
+                          <div className="md:hidden absolute top-0.5 right-0.5 z-20">
+                            <TraitBadge trait={lockedPlayer.trait} iconOnly size="xs" />
+                          </div>
+                        </>
                       )}
                     </motion.div>
                   ) : (

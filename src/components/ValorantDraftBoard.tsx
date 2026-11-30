@@ -5,7 +5,7 @@ import { ROLE_NAMES_PT, ROLE_COLORS } from '../data/roleIcons';
 import { AGENT_FULL_PORTRAITS, AGENT_ICONS } from '../data/agentIcons';
 import { getPlayerPhotoUrl } from '../data/playerPhotos';
 import { TeamLogo } from './TeamLogo';
-import { TraitBadge } from './TraitBadge';
+import { TraitBadge, TraitCardBackdrop, getTraitVisualTheme } from './TraitBadge';
 import { RoleEmblem } from './RoleEmblem';
 import { CountryFlag } from './CountryFlag';
 import { LineupBar } from './LineupBar';
@@ -288,8 +288,12 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                         ? AGENT_ICONS[player.signatureAgent]
                         : null;
 
+                      const showTraitVisual = Boolean(player.trait && !banned && !ruleBlocked);
+                      const traitTheme =
+                        showTraitVisual && player.trait ? getTraitVisualTheme(player.trait) : null;
+
                       let rowCls = '';
-                      let edgeColor = team.primaryColor;
+                      let edgeColor = traitTheme ? traitTheme.accent : team.primaryColor;
                       if (banned) {
                         rowCls = 'bg-[#170c10]/85 border-rose-500/35 opacity-70 cursor-not-allowed';
                         edgeColor = '#f43f5e';
@@ -300,8 +304,11 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                         rowCls = 'bg-emerald-950/35 border-emerald-500/45 opacity-85 cursor-default';
                         edgeColor = '#10b981';
                       } else if (selectable) {
-                        rowCls =
-                          'bg-[#070b12]/82 border-white/[0.12] cursor-pointer hover:border-[#ff4655] focus-visible:border-[#ff4655]';
+                        rowCls = traitTheme
+                          ? `bg-[#070b12]/90 cursor-pointer hover:brightness-110 focus-visible:border-[#ff4655] ${
+                              traitTheme.isLegendary ? 'vct-trophy-sheen' : ''
+                            }`
+                          : 'bg-[#070b12]/82 border-white/[0.12] cursor-pointer hover:border-[#ff4655] focus-visible:border-[#ff4655]';
                       } else {
                         rowCls = 'bg-[#070b12]/65 border-white/[0.06] opacity-50 cursor-pointer';
                       }
@@ -332,7 +339,12 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                               handleTileClick(player);
                             }
                           }}
-                          className={`group/player relative h-[68px] rounded-[4px] border overflow-hidden flex items-stretch transition-colors duration-150 outline-none ${rowCls}`}
+                          style={
+                            traitTheme && !drafted && selectable
+                              ? { borderColor: traitTheme.border }
+                              : undefined
+                          }
+                          className={`group/player relative h-[68px] rounded-[4px] border overflow-hidden flex items-stretch transition-all duration-150 outline-none ${rowCls}`}
                         >
                           {drafted && <div className="vct-sheen-once z-30" aria-hidden />}
                           {/* Left 3px Accent Edge */}
@@ -346,7 +358,10 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                           <div
                             className="relative w-[62px] sm:w-[66px] h-full shrink-0 border-r border-white/12 overflow-hidden flex items-center justify-center"
                             style={{
-                              background: `radial-gradient(circle at 50% 25%, ${team.primaryColor}40 0%, #070b12 88%)`,
+                              background: traitTheme
+                                ? traitTheme.photoRadial
+                                : `radial-gradient(circle at 50% 25%, ${team.primaryColor}40 0%, #070b12 88%)`,
+                              borderRightColor: traitTheme ? traitTheme.border : undefined,
                             }}
                           >
                             {photoUrl && !photoFailed ? (
@@ -377,8 +392,12 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                             />
                           </div>
 
-                          {/* Wide Banner with Crisp Agent in Background ("Boneco no fundo") */}
+                          {/* Wide Banner with Mastery Trait Backdrop + Crisp Agent in Background */}
                           <div className="relative flex-1 min-w-0 px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 overflow-hidden">
+                            {showTraitVisual && player.trait && (
+                              <TraitCardBackdrop trait={player.trait} variant="banner" />
+                            )}
+
                             {agentPortrait && (
                               <img
                                 src={agentPortrait}
@@ -399,8 +418,9 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                             <div
                               className="pointer-events-none absolute inset-0"
                               style={{
-                                background:
-                                  'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.68) 60%, rgba(6,10,17,0.28) 100%)',
+                                background: traitTheme
+                                  ? 'linear-gradient(90deg, rgba(6,10,17,0.88) 0%, rgba(6,10,17,0.56) 54%, rgba(6,10,17,0.18) 100%)'
+                                  : 'linear-gradient(90deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.68) 60%, rgba(6,10,17,0.28) 100%)',
                               }}
                               aria-hidden
                             />
@@ -429,7 +449,7 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                                   </span>
                                 )}
                                 {player.trait && !banned && (
-                                  <TraitBadge trait={player.trait} iconOnly size="xs" />
+                                  <TraitBadge trait={player.trait} compact />
                                 )}
                               </div>
 
