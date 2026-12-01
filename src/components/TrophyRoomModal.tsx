@@ -50,6 +50,7 @@ import { RoleEmblem } from './RoleEmblem';
 import { CountryFlag } from './CountryFlag';
 import { MayhemBonusChip, MayhemBonusIconSvg } from './MayhemBonusChip';
 import { TraitCardBackdrop, TraitCardOverlay, getTraitVisualTheme } from './TraitBadge';
+import { LeaderboardPanel } from './LeaderboardPanel';
 import { Card, PrimaryButton } from './ui';
 
 interface TrophyRoomModalProps {
@@ -152,7 +153,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
   onReplaySeed,
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<'campaigns' | 'achievements'>('campaigns');
+  const [activeTab, setActiveTab] = useState<'campaigns' | 'achievements' | 'leaderboard'>('campaigns');
   const [campaignFilter, setCampaignFilter] = useState<CampaignFilter>('all');
   const [achievementFilter, setAchievementFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
@@ -1118,6 +1119,22 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
             <Medal className="w-4 h-4 text-amber-400" />
             <span>Conquistas &amp; Molduras ({unlockedCount}/{achievements.length})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playSelectSound();
+              setActiveTab('leaderboard');
+            }}
+            className={`px-4 py-2.5 font-mono-vct font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2 border-b-2 transition-colors cursor-pointer ${
+              activeTab === 'leaderboard'
+                ? 'border-[#ff4655] text-white'
+                : 'border-transparent text-slate-400 hover:text-white'
+            }`}
+          >
+            <Crown className="w-4 h-4 text-[#ff4655]" />
+            <span>Ranking</span>
+          </button>
         </div>
 
         {/* Campaign Filters */}
@@ -1194,6 +1211,10 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
       {/* =====================================================================
           TAB 1: CAMPAIGNS WITH LARGE 5-PLAYER LINEUP CARDS
          ===================================================================== */}
+      {activeTab === 'leaderboard' && (
+        <LeaderboardPanel records={records ?? buildRecordsFromCampaigns(history)} />
+      )}
+
       {activeTab === 'campaigns' && (
         <div className="space-y-4">
           {filteredCampaigns.length === 0 ? (

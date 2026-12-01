@@ -1,0 +1,141 @@
+import React, { useMemo, useState } from 'react';
+import { Crown, Edit3, Check } from 'lucide-react';
+import { PlayerRecords } from '../types';
+import { getPlayerNick, loadLeaderboard, setPlayerNick } from '../utils/leaderboard';
+import { playSelectSound } from '../utils/audio';
+
+interface LeaderboardPanelProps {
+  records: PlayerRecords;
+}
+
+export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records }) => {
+  const [nick, setNick] = useState<string>(() => getPlayerNick());
+  const [editingNick, setEditingNick] = useState(false);
+  const [draftNick, setDraftNick] = useState(nick);
+
+  const entries = useMemo(() => loadLeaderboard(records), [records, nick]);
+
+  const handleSaveNick = () => {
+    playSelectSound();
+    const saved = setPlayerNick(draftNick);
+    setNick(saved);
+    setDraftNick(saved);
+    setEditingNick(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-2.5">
+          <Crown className="w-4 h-4 text-[#ff4655]" />
+          <h3 className="text-sm font-mono-vct font-bold uppercase tracking-wider text-white">
+            Placar de Líderes
+          </h3>
+          <span className="px-2 py-0.5 rounded bg-white/[0.06] text-slate-400 text-[11px] font-mono-vct">
+            Local
+          </span>
+        </div>
+
+        {/* Inline Nick Editor */}
+        <div className="flex items-center gap-2">
+          {editingNick ? (
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                handleSaveNick();
+              }}
+              className="flex items-center gap-1.5"
+            >
+              <input
+                type="text"
+                value={draftNick}
+                onChange={e => setDraftNick(e.target.value)}
+                maxLength={20}
+                autoFocus
+                placeholder="Seu nick..."
+                className="px-2.5 py-1 rounded bg-[#0b0e14] border border-white/20 text-xs font-mono-vct text-white focus:outline-none focus:border-[#ff4655] w-36"
+              />
+              <button
+                type="submit"
+                className="p-1.5 rounded bg-[#ff4655] text-white hover:bg-[#ff4655]/90 transition-colors cursor-pointer"
+                title="Salvar nick"
+              >
+                <Check className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                playSelectSound();
+                setDraftNick(nick);
+                setEditingNick(true);
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono-vct text-slate-300 transition-colors cursor-pointer"
+            >
+              <span>Nick: <strong className="text-white">{nick}</strong></span>
+              <Edit3 className="w-3 h-3 text-slate-400" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Clean Table */}
+      <div className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0b0e14]/70">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-white/[0.08] text-[11px] font-mono-vct uppercase tracking-wider text-slate-400">
+              <th className="py-2.5 px-3 w-12">#</th>
+              <th className="py-2.5 px-3">Jogador</th>
+              <th className="py-2.5 px-3 text-right">Títulos</th>
+              <th className="py-2.5 px-3 text-right">Melhor OVR</th>
+              <th className="py-2.5 px-3 text-right hidden sm:table-cell">Seq.</th>
+              <th className="py-2.5 px-3 text-right">Pontos</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/[0.05] text-xs sm:text-sm font-mono-vct">
+            {entries.map((entry, idx) => {
+              const rank = idx + 1;
+              const isFirst = rank === 1;
+              return (
+                <tr
+                  key={entry.id}
+                  className={
+                    entry.isCurrentUser
+                      ? 'bg-[#ff4655]/[0.08] text-white'
+                      : 'text-slate-300 hover:bg-white/[0.02]'
+                  }
+                >
+                  <td className="py-2.5 px-3 font-bold">
+                    <span className={isFirst ? 'text-amber-400' : 'text-slate-400'}>
+                      #{rank}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 font-semibold flex items-center gap-2">
+                    <span className="truncate max-w-[140px] sm:max-w-none">{entry.playerName}</span>
+                    {entry.isCurrentUser && (
+                      <span className="px-1.5 py-0.5 rounded bg-[#ff4655]/20 text-[#ff4655] text-[10px] uppercase tracking-wider font-bold">
+                        Você
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums">{entry.titles}</td>
+                  <td className="py-2.5 px-3 text-right tabular-nums">{entry.bestOverallRating}</td>
+                  <td className="py-2.5 px-3 text-right tabular-nums hidden sm:table-cell">{entry.bestStreak}</td>
+                  <td className="py-2.5 px-3 text-right font-bold tabular-nums text-white">
+                    {entry.score}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="text-[11px] font-mono-vct text-slate-500">
+        Pontuação: 100 pts por título + 2 pts por melhor OVR + 25 pts por maior sequência.
+      </p>
+    </div>
+  );
+};
