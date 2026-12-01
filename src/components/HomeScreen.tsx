@@ -1,10 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Trophy, HelpCircle } from 'lucide-react';
-import { Difficulty, RunRuleId } from '../types';
+import { Difficulty, PlayerRecords, RunRuleId } from '../types';
 import { RUN_RULES } from '../utils/runRules';
+import { EMPTY_PLAYER_RECORDS } from '../utils/records';
 import { Card, PrimaryButton, SecondaryButton } from './ui';
 import { TeamLogo } from './TeamLogo';
+import { LeaderboardPanel } from './LeaderboardPanel';
 import { playSelectSound } from '../utils/audio';
 
 type ModeTab = 'draft' | 'grid' | 'trivia' | 'history';
@@ -18,6 +20,7 @@ interface HomeScreenProps {
   onOpenHelp: () => void;
   trophiesCount: number;
   totalCampaigns: number;
+  records?: PlayerRecords;
   hasActiveRun?: boolean;
   activeRunLabel?: string | null;
 }
@@ -46,6 +49,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenHelp,
   trophiesCount,
   totalCampaigns,
+  records,
   hasActiveRun = false,
   activeRunLabel = null,
 }) => {
@@ -424,6 +428,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </SecondaryButton>
         </Card>
       </div>
+
+      {/* Placar de Líderes direto na Tela Inicial */}
+      <Card padding="md" className="border-white/[0.08] bg-[#0b0e14]/80">
+        <LeaderboardPanel records={records ?? EMPTY_PLAYER_RECORDS} />
+      </Card>
     </div>
   );
 };

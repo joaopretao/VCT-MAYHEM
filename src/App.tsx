@@ -763,6 +763,7 @@ export default function App() {
                 onOpenHelp={() => setShowRulesModal(true)}
                 trophiesCount={championshipsCount}
                 totalCampaigns={campaignHistory.length}
+                records={playerRecords}
                 hasActiveRun={homeHasActiveRun}
                 activeRunLabel={activeRunLabel}
               />
