@@ -1,7 +1,8 @@
 import React from 'react';
-import { Home, Trophy, Volume2, VolumeX, HelpCircle, Gamepad2, Grid3X3, Search } from 'lucide-react';
+import { Home, Trophy, Volume2, VolumeX, HelpCircle, Gamepad2, Grid3X3, Search, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { isAudioEnabled, toggleAudio, playSelectSound } from '../utils/audio';
+import { useAuth } from '../contexts/AuthContext';
 
 export type TabId = 'home' | 'draft' | 'grid' | 'trivia' | 'history';
 
@@ -27,6 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   trophiesCount,
 }) => {
   const [audioOn, setAudioOn] = React.useState<boolean>(true);
+  const { user, playerName, loading: authLoading, openAuthModal } = useAuth();
 
   React.useEffect(() => {
     setAudioOn(isAudioEnabled());
@@ -95,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Right Minimal Utility Actions */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             id="sound-toggle-btn"
             type="button"
@@ -123,6 +125,34 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="Como jogar"
           >
             <HelpCircle className="w-4 h-4" />
+          </button>
+
+          {/* Optional Account / Ranking Login HUD */}
+          <button
+            id="auth-hud-btn"
+            type="button"
+            onClick={() => {
+              playSelectSound();
+              openAuthModal();
+            }}
+            className={`h-8 px-2.5 rounded-[3px] border flex items-center gap-1.5 font-mono-vct text-xs font-bold transition-colors cursor-pointer ${
+              user
+                ? 'border-emerald-500/35 bg-emerald-500/10 text-white hover:border-emerald-400/60'
+                : 'border-white/12 bg-white/[0.04] text-slate-200 hover:text-white hover:border-[#ff4655]/60'
+            }`}
+            title={user ? `Conta conectada (${playerName})` : 'Entrar para participar do ranking global (opcional)'}
+          >
+            {user ? (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden />
+                <span className="max-w-[84px] sm:max-w-[120px] truncate">{playerName}</span>
+              </>
+            ) : (
+              <>
+                <User className="w-3.5 h-3.5 text-[#ff4655] shrink-0" />
+                <span>{authLoading ? '...' : 'Entrar'}</span>
+              </>
+            )}
           </button>
         </div>
       </div>

@@ -1,7 +1,8 @@
 import { PlayerRecords } from '../types';
+import { supabase } from './supabaseClient';
 
-export const LEADERBOARD_STORAGE_KEY = 'vct_mayhem_leaderboard';
 export const PLAYER_NICK_STORAGE_KEY = 'vct_mayhem_player_nick';
+export const LEADERBOARD_UPDATED_EVENT = 'vct-leaderboard-updated';
 
 export interface LeaderboardEntry {
   id: string;
@@ -15,46 +16,20 @@ export interface LeaderboardEntry {
   updatedAt: string;
 }
 
-const DEFAULT_SEED_ENTRIES: Omit<LeaderboardEntry, 'score'>[] = [
-  {
-    id: 'seed-saadhak',
-    playerName: 'SaadhakTatico',
-    titles: 4,
-    bestOverallRating: 94,
-    bestStreak: 3,
-    runsPlayed: 12,
-    updatedAt: '2026-11-20T12:00:00.000Z',
-  },
-  {
-    id: 'seed-aspas',
-    playerName: 'aspas_fan',
-    titles: 3,
-    bestOverallRating: 92,
-    bestStreak: 2,
-    runsPlayed: 9,
-    updatedAt: '2026-11-22T15:30:00.000Z',
-  },
-  {
-    id: 'seed-boaster',
-    playerName: 'BoasterIGL',
-    titles: 2,
-    bestOverallRating: 89,
-    bestStreak: 2,
-    runsPlayed: 8,
-    updatedAt: '2026-11-24T18:10:00.000Z',
-  },
-  {
-    id: 'seed-less',
-    playerName: 'LessClutch',
-    titles: 1,
-    bestOverallRating: 86,
-    bestStreak: 1,
-    runsPlayed: 5,
-    updatedAt: '2026-11-25T20:00:00.000Z',
-  },
-];
+interface LeaderboardDbRow {
+  user_id: string;
+  player_name: string;
+  titles: number;
+  best_overall_rating: number;
+  best_streak: number;
+  runs_played: number;
+  score: number;
+  updated_at: string;
+}
 
-export function computeLeaderboardScore(records: Pick<PlayerRecords, 'titles' | 'bestOverallRating' | 'bestStreak'>): number {
+export function computeLeaderboardScore(
+  records: Pick<PlayerRecords, 'titles' | 'bestOverallRating' | 'bestStreak'>
+): number {
   return records.titles * 100 + records.bestOverallRating * 2 + records.bestStreak * 25;
 }
 
@@ -65,11 +40,11 @@ export function getPlayerNick(): string {
   } catch {
     // ignore storage errors
   }
-  return 'Você';
+  return 'Jogador';
 }
 
 export function setPlayerNick(nick: string): string {
-  const clean = nick.trim().slice(0, 20) || 'Você';
+  const clean = nick.trim().slice(0, 20) || 'Jogador';
   try {
     localStorage.setItem(PLAYER_NICK_STORAGE_KEY, clean);
   } catch {
@@ -78,47 +53,97 @@ export function setPlayerNick(nick: string): string {
   return clean;
 }
 
-export function loadLeaderboard(records: PlayerRecords): LeaderboardEntry[] {
-  let stored: LeaderboardEntry[] = [];
-  try {
-    const raw = localStorage.getItem(LEADERBOARD_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        stored = parsed.filter((item): item is LeaderboardEntry => Boolean(item && item.id && !item.isCurrentUser));
-      }
-    }
-  } catch {
-    stored = [];
-  }
-
-  if (stored.length === 0) {
-    stored = DEFAULT_SEED_ENTRIES.map(entry => ({
-      ...entry,
-      score: computeLeaderboardScore(entry),
-    }));
-    try {
-      localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(stored));
-    } catch {
-      // ignore storage errors
-    }
-  }
-
-  const currentUserEntry: LeaderboardEntry = {
-    id: 'current-user',
-    playerName: getPlayerNick(),
-    titles: records.titles,
-    bestOverallRating: records.bestOverallRating,
-    bestStreak: records.bestStreak,
-    runsPlayed: records.runsPlayed,
-    score: computeLeaderboardScore(records),
-    isCurrentUser: true,
-    updatedAt: new Date().toISOString(),
+function mapDbRow(row: LeaderboardDbRow, currentUserId?: string | null): LeaderboardEntry {
+  return {
+    id: row.user_id,
+    playerName: row.player_name,
+    titles: row.titles,
+    bestOverallRating: row.best_overall_rating,
+    bestStreak: row.best_streak,
+    runsPlayed: row.runs_played,
+    score: row.score,
+    isCurrentUser: Boolean(currentUserId && row.user_id === currentUserId),
+    updatedAt: row.updated_at,
   };
+}
 
-  return [...stored, currentUserEntry].sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    if (b.titles !== a.titles) return b.titles - a.titles;
-    return b.bestOverallRating - a.bestOverallRating;
-  });
+export function notifyLeaderboardUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(LEADERBOARD_UPDATED_EVENT));
+  }
+}
+
+export async function fetchOnlineLeaderboard(
+  currentUserId?: string | null,
+  limit: number = 25
+): Promise<LeaderboardEntry[]> {
+  const { data, error } = await supabase
+    .from('leaderboard_entries')
+    .select('user_id, player_name, titles, best_overall_rating, best_streak, runs_played, score, updated_at')
+    .order('score', { ascending: false })
+    .order('titles', { ascending: false })
+    .order('best_overall_rating', { ascending: false })
+    .limit(limit);
+
+  if (error || !data) {
+    if (error) console.error('Erro ao carregar placar online:', error.message);
+    return [];
+  }
+
+  return (data as LeaderboardDbRow[]).map(row => mapDbRow(row, currentUserId));
+}
+
+export async function fetchOwnLeaderboardRow(userId: string): Promise<LeaderboardEntry | null> {
+  const { data, error } = await supabase
+    .from('leaderboard_entries')
+    .select('user_id, player_name, titles, best_overall_rating, best_streak, runs_played, score, updated_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return mapDbRow(data as LeaderboardDbRow, userId);
+}
+
+export async function syncOnlineLeaderboardEntry(params: {
+  userId: string;
+  playerName: string;
+  records: PlayerRecords;
+}): Promise<LeaderboardEntry | null> {
+  const { userId, records } = params;
+  const cleanName = params.playerName.trim().slice(0, 20) || 'Jogador';
+
+  const existing = await fetchOwnLeaderboardRow(userId);
+
+  const mergedTitles = Math.max(records.titles || 0, existing?.titles || 0);
+  const mergedBestOvr = Math.min(
+    100,
+    Math.max(Math.round(records.bestOverallRating || 0), existing?.bestOverallRating || 0)
+  );
+  const mergedBestStreak = Math.max(records.bestStreak || 0, existing?.bestStreak || 0);
+  const mergedRuns = Math.max(records.runsPlayed || 0, existing?.runsPlayed || 0);
+
+  const { data, error } = await supabase
+    .from('leaderboard_entries')
+    .upsert(
+      {
+        user_id: userId,
+        player_name: cleanName,
+        titles: mergedTitles,
+        best_overall_rating: mergedBestOvr,
+        best_streak: mergedBestStreak,
+        runs_played: mergedRuns,
+      },
+      { onConflict: 'user_id' }
+    )
+    .select('user_id, player_name, titles, best_overall_rating, best_streak, runs_played, score, updated_at')
+    .single();
+
+  if (error || !data) {
+    if (error) console.error('Erro ao sincronizar placar:', error.message);
+    return null;
+  }
+
+  const mapped = mapDbRow(data as LeaderboardDbRow, userId);
+  notifyLeaderboardUpdated();
+  return mapped;
 }

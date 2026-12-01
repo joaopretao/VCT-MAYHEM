@@ -6,6 +6,8 @@ import { HomeScreen } from './components/HomeScreen';
 import { AppBackground, AppBackdropConfig } from './components/AppBackground';
 import { TeamIdentityModal, DEFAULT_TEAM_IDENTITY } from './components/TeamCrest';
 import { DraftTutorialModal, hasSeenDraftTutorial } from './components/DraftTutorialModal';
+import { AuthProvider } from './contexts/AuthContext';
+import { AuthModal } from './components/AuthModal';
 
 const ValorantDraftBoard = lazy(() =>
   import('./components/ValorantDraftBoard').then(m => ({ default: m.ValorantDraftBoard }))
@@ -89,6 +91,7 @@ import {
 import {
   EMPTY_PLAYER_RECORDS,
   loadPlayerRecords,
+  savePlayerRecords,
   recordCampaignAndSave,
   clearPlayerRecords,
 } from './utils/records';
@@ -664,7 +667,27 @@ export default function App() {
     setPlayerRecords(clearPlayerRecords());
   };
 
-  const championshipsCount = campaignHistory.filter(c => c.wonChampionship).length;
+  const handleMergeCloudRecords = useCallback(
+    (cloudStats: Pick<PlayerRecords, 'titles' | 'bestOverallRating' | 'bestStreak' | 'runsPlayed'>) => {
+      setPlayerRecords(prev => {
+        const merged: PlayerRecords = {
+          ...prev,
+          titles: Math.max(prev.titles, cloudStats.titles),
+          bestOverallRating: Math.max(prev.bestOverallRating, cloudStats.bestOverallRating),
+          bestStreak: Math.max(prev.bestStreak, cloudStats.bestStreak),
+          runsPlayed: Math.max(prev.runsPlayed, cloudStats.runsPlayed),
+        };
+        savePlayerRecords(merged);
+        return merged;
+      });
+    },
+    []
+  );
+
+  const championshipsCount = Math.max(
+    campaignHistory.filter(c => c.wonChampionship).length,
+    playerRecords.titles
+  );
   const picksCount = Object.values(lineup).filter(Boolean).length;
   const hasOngoingTournament =
     Boolean(savedTournamentState) &&
@@ -718,6 +741,7 @@ export default function App() {
   }, [activeViewKey]);
 
   return (
+    <AuthProvider records={playerRecords} onMergeCloudRecords={handleMergeCloudRecords}>
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-hidden bg-transparent text-slate-100 flex flex-col selection:bg-[#ff4655] selection:text-white relative isolate">
       {/* Crisp Full-HD Map Background synced with active mode & tournament map */}
@@ -925,6 +949,7 @@ export default function App() {
           />
         )}
       </Suspense>
+      <AuthModal records={playerRecords} />
       <Analytics
         mode={import.meta.env.PROD ? 'production' : 'development'}
         route={analyticsRoute}
@@ -932,5 +957,6 @@ export default function App() {
       />
     </div>
     </MotionConfig>
+    </AuthProvider>
   );
 }

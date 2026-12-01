@@ -1,81 +1,136 @@
-import React, { useMemo, useState } from 'react';
-import { Crown, Edit3, Check } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Crown, Edit3, Check, LogIn, RefreshCw } from 'lucide-react';
 import { PlayerRecords } from '../types';
-import { getPlayerNick, loadLeaderboard, setPlayerNick } from '../utils/leaderboard';
+import {
+  fetchOnlineLeaderboard,
+  LEADERBOARD_UPDATED_EVENT,
+  LeaderboardEntry,
+} from '../utils/leaderboard';
+import { useAuth } from '../contexts/AuthContext';
 import { playSelectSound } from '../utils/audio';
 
 interface LeaderboardPanelProps {
   records: PlayerRecords;
 }
 
-export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records }) => {
-  const [nick, setNick] = useState<string>(() => getPlayerNick());
+export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _records }) => {
+  const { user, playerName, openAuthModal, updateNick } = useAuth();
+  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [editingNick, setEditingNick] = useState(false);
-  const [draftNick, setDraftNick] = useState(nick);
+  const [draftNick, setDraftNick] = useState(playerName);
 
-  const entries = useMemo(() => loadLeaderboard(records), [records, nick]);
+  const loadEntries = useCallback(async () => {
+    setLoading(true);
+    const data = await fetchOnlineLeaderboard(user?.id, 25);
+    setEntries(data);
+    setLoading(false);
+  }, [user?.id]);
 
-  const handleSaveNick = () => {
+  useEffect(() => {
+    loadEntries();
+  }, [loadEntries]);
+
+  useEffect(() => {
+    const handler = () => {
+      loadEntries();
+    };
+    window.addEventListener(LEADERBOARD_UPDATED_EVENT, handler);
+    return () => window.removeEventListener(LEADERBOARD_UPDATED_EVENT, handler);
+  }, [loadEntries]);
+
+  useEffect(() => {
+    setDraftNick(playerName);
+  }, [playerName]);
+
+  const handleSaveNick = async () => {
     playSelectSound();
-    const saved = setPlayerNick(draftNick);
-    setNick(saved);
-    setDraftNick(saved);
+    await updateNick(draftNick);
     setEditingNick(false);
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-2">
           <Crown className="w-4 h-4 text-[#ff4655]" />
           <h3 className="text-sm font-mono-vct font-bold uppercase tracking-wider text-white">
             Placar de Líderes
           </h3>
-          <span className="px-2 py-0.5 rounded bg-white/[0.06] text-slate-400 text-[11px] font-mono-vct">
-            Local
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[10px] font-mono-vct uppercase tracking-wider">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            Online
           </span>
+          <button
+            type="button"
+            onClick={() => {
+              playSelectSound();
+              loadEntries();
+            }}
+            className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            title="Atualizar placar"
+            aria-label="Atualizar placar"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-slate-300' : ''}`} />
+          </button>
         </div>
 
-        {/* Inline Nick Editor */}
+        {/* Right Action: Login CTA (optional) or Inline Nick Editor */}
         <div className="flex items-center gap-2">
-          {editingNick ? (
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                handleSaveNick();
-              }}
-              className="flex items-center gap-1.5"
-            >
-              <input
-                type="text"
-                value={draftNick}
-                onChange={e => setDraftNick(e.target.value)}
-                maxLength={20}
-                autoFocus
-                placeholder="Seu nick..."
-                className="px-2.5 py-1 rounded bg-[#0b0e14] border border-white/20 text-xs font-mono-vct text-white focus:outline-none focus:border-[#ff4655] w-36"
-              />
-              <button
-                type="submit"
-                className="p-1.5 rounded bg-[#ff4655] text-white hover:bg-[#ff4655]/90 transition-colors cursor-pointer"
-                title="Salvar nick"
+          {user ? (
+            editingNick ? (
+              <form
+                onSubmit={e => {
+                  e.preventDefault();
+                  handleSaveNick();
+                }}
+                className="flex items-center gap-1.5"
               >
-                <Check className="w-3.5 h-3.5" />
+                <input
+                  type="text"
+                  value={draftNick}
+                  onChange={e => setDraftNick(e.target.value)}
+                  maxLength={20}
+                  autoFocus
+                  placeholder="Seu nick..."
+                  className="px-2.5 py-1 rounded bg-[#0b0e14] border border-white/20 text-xs font-mono-vct text-white focus:outline-none focus:border-[#ff4655] w-36"
+                />
+                <button
+                  type="submit"
+                  className="p-1.5 rounded bg-[#ff4655] text-white hover:bg-[#ff4655]/90 transition-colors cursor-pointer"
+                  title="Salvar nick"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  playSelectSound();
+                  setDraftNick(playerName);
+                  setEditingNick(true);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono-vct text-slate-300 transition-colors cursor-pointer"
+              >
+                <span>
+                  Nick: <strong className="text-white">{playerName}</strong>
+                </span>
+                <Edit3 className="w-3 h-3 text-slate-400" />
               </button>
-            </form>
+            )
           ) : (
             <button
               type="button"
               onClick={() => {
                 playSelectSound();
-                setDraftNick(nick);
-                setEditingNick(true);
+                openAuthModal();
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono-vct text-slate-300 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/[0.04] hover:bg-[#ff4655]/15 border border-white/10 hover:border-[#ff4655]/50 text-xs font-mono-vct text-slate-200 transition-colors cursor-pointer"
             >
-              <span>Nick: <strong className="text-white">{nick}</strong></span>
-              <Edit3 className="w-3 h-3 text-slate-400" />
+              <LogIn className="w-3.5 h-3.5 text-[#ff4655]" />
+              <span>Entrar para participar do ranking</span>
             </button>
           )}
         </div>
@@ -95,40 +150,54 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records }) =
             </tr>
           </thead>
           <tbody className="divide-y divide-white/[0.05] text-xs sm:text-sm font-mono-vct">
-            {entries.map((entry, idx) => {
-              const rank = idx + 1;
-              const isFirst = rank === 1;
-              return (
-                <tr
-                  key={entry.id}
-                  className={
-                    entry.isCurrentUser
-                      ? 'bg-[#ff4655]/[0.08] text-white'
-                      : 'text-slate-300 hover:bg-white/[0.02]'
-                  }
-                >
-                  <td className="py-2.5 px-3 font-bold">
-                    <span className={isFirst ? 'text-amber-400' : 'text-slate-400'}>
-                      #{rank}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 font-semibold flex items-center gap-2">
-                    <span className="truncate max-w-[140px] sm:max-w-none">{entry.playerName}</span>
-                    {entry.isCurrentUser && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#ff4655]/20 text-[#ff4655] text-[10px] uppercase tracking-wider font-bold">
-                        Você
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">{entry.titles}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">{entry.bestOverallRating}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums hidden sm:table-cell">{entry.bestStreak}</td>
-                  <td className="py-2.5 px-3 text-right font-bold tabular-nums text-white">
-                    {entry.score}
-                  </td>
-                </tr>
-              );
-            })}
+            {loading && entries.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-6 px-3 text-center text-xs text-slate-400">
+                  Carregando ranking...
+                </td>
+              </tr>
+            ) : entries.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-6 px-3 text-center text-xs text-slate-400">
+                  Nenhum jogador ranqueado ainda. Entre na sua conta no canto superior direito e inaugure o topo!
+                </td>
+              </tr>
+            ) : (
+              entries.map((entry, idx) => {
+                const rank = idx + 1;
+                const isFirst = rank === 1;
+                return (
+                  <tr
+                    key={entry.id}
+                    className={
+                      entry.isCurrentUser
+                        ? 'bg-[#ff4655]/[0.08] text-white'
+                        : 'text-slate-300 hover:bg-white/[0.02]'
+                    }
+                  >
+                    <td className="py-2.5 px-3 font-bold">
+                      <span className={isFirst ? 'text-amber-400' : 'text-slate-400'}>#{rank}</span>
+                    </td>
+                    <td className="py-2.5 px-3 font-semibold flex items-center gap-2">
+                      <span className="truncate max-w-[140px] sm:max-w-none">{entry.playerName}</span>
+                      {entry.isCurrentUser && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#ff4655]/20 text-[#ff4655] text-[10px] uppercase tracking-wider font-bold">
+                          Você
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums">{entry.titles}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums">{entry.bestOverallRating}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums hidden sm:table-cell">
+                      {entry.bestStreak}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-bold tabular-nums text-white">
+                      {entry.score}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
