@@ -9,10 +9,10 @@ import { DraftTutorialModal, hasSeenDraftTutorial } from './components/DraftTuto
 import { AuthProvider } from './contexts/AuthContext';
 import { AuthModal } from './components/AuthModal';
 import { LegalModal } from './components/LegalModal';
+import { SupportModal } from './components/SupportModal';
 import {
   LegalDocTab,
   RIOT_JIBBER_JABBER_EN,
-  RIOT_JIBBER_JABBER_PT,
 } from './legal/legalDocs';
 
 const ValorantDraftBoard = lazy(() =>
@@ -211,6 +211,7 @@ export default function App() {
   );
   const [inspectedPlayer, setInspectedPlayer] = useState<Player | null>(null);
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
+  const [showSupportModal, setShowSupportModal] = useState<boolean>(false);
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.location.pathname.toLowerCase() === '/admin';
@@ -986,14 +987,11 @@ export default function App() {
         )}
       </main>
 
-      <footer className="relative z-10 w-full px-4 py-3.5 border-t border-white/[0.06] bg-[#0b0e14]/70 text-center space-y-1.5">
+      <footer className="relative z-10 w-full px-4 py-3 border-t border-white/[0.06] bg-[#0b0e14]/70 text-center space-y-1.5">
         <p className="max-w-4xl mx-auto font-mono-vct text-[10px] sm:text-[11px] leading-relaxed text-slate-400">
           {RIOT_JIBBER_JABBER_EN}
         </p>
-        <p className="max-w-4xl mx-auto font-mono-vct text-[10px] leading-relaxed text-slate-500">
-          {RIOT_JIBBER_JABBER_PT}
-        </p>
-        <div className="flex items-center justify-center gap-3 text-[11px] font-mono-vct text-slate-300 pt-0.5">
+        <div className="flex items-center justify-center gap-3 flex-wrap text-[11px] font-mono-vct text-slate-300 pt-0.5">
           <button
             type="button"
             onClick={() => {
@@ -1016,6 +1014,19 @@ export default function App() {
             className="underline decoration-white/30 hover:text-white hover:decoration-[#ff4655] transition-colors cursor-pointer"
           >
             Política de Privacidade (LGPD)
+          </button>
+          <span className="text-slate-600" aria-hidden>
+            ·
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              playSelectSound();
+              setShowSupportModal(true);
+            }}
+            className="underline decoration-[#ff4655]/60 text-slate-200 hover:text-[#ff4655] transition-colors cursor-pointer"
+          >
+            Suporte &amp; Bugs
           </button>
         </div>
       </footer>
@@ -1092,6 +1103,11 @@ export default function App() {
         activeTab={legalModalTab}
         onSelectTab={handleOpenLegal}
         onClose={handleCloseLegal}
+      />
+      <SupportModal
+        isOpen={showSupportModal}
+        pageContext={isAdminRoute ? 'admin' : activeViewKey}
+        onClose={() => setShowSupportModal(false)}
       />
       <Analytics
         mode={import.meta.env.PROD ? 'production' : 'development'}

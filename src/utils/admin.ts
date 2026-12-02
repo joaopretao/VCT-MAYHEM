@@ -20,6 +20,20 @@ import { LeaderboardEntry, notifyLeaderboardUpdated } from './leaderboard';
 
 export type ReportReason = 'nick_ofensivo' | 'time_ofensivo' | 'trapaca' | 'outro';
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';
+export type SupportCategory = 'bug' | 'sugestao' | 'outro';
+
+export interface SupportTicket {
+  id: string;
+  uid: string;
+  playerName: string;
+  email: string;
+  category: SupportCategory;
+  message: string;
+  pageContext: string;
+  status: ReportStatus;
+  createdAt: string;
+  resolvedBy?: string;
+}
 
 export interface PlayerReport {
   id: string;
@@ -235,6 +249,103 @@ export async function adminUpdateReportStatus(
     action: `report_${status}`,
     targetId: reportId,
     details: `Denúncia contra ${targetNick} marcada como ${status}`,
+  });
+}
+
+export async function submitSupportTicket(params: {
+  uid: string;
+  playerName: string;
+  email: string;
+  category: SupportCategory;
+  message: string;
+  pageContext: string;
+}): Promise<{ error?: string }> {
+  if (!firestoreDb) return { error: 'Firebase não configurado.' };
+
+  try {
+    await addDoc(collection(firestoreDb, 'suporte'), {
+      uid: params.uid,
+      playerName: (params.playerName || 'Jogador').slice(0, 20),
+      email: (params.email || '').slice(0, 120),
+      category: params.category,
+      message: params.message.trim().slice(0, 800),
+      pageContext: (params.pageContext || 'home').slice(0, 40),
+      status: 'open',
+      createdAt: serverTimestamp(),
+    });
+    return {};
+  } catch (err) {
+    console.error('Erro ao enviar chamado de suporte:', err);
+    return {
+      error: 'Não foi possível enviar sua mensagem. Confira se seu e-mail está verificado.',
+    };
+  }
+}
+
+export async function fetchAdminSupportTickets(
+  statusFilter: 'open' | 'all' = 'open'
+): Promise<SupportTicket[]> {
+  if (!firestoreDb) return [];
+  const q =
+    statusFilter === 'open'
+      ? query(
+          collection(firestoreDb, 'suporte'),
+          where('status', '==', 'open'),
+          orderBy('createdAt', 'desc'),
+          limit(50)
+        )
+      : query(collection(firestoreDb, 'suporte'), orderBy('createdAt', 'desc'), limit(50));
+
+  const snap = await getDocs(q);
+  return snap.docs.map(d => {
+    const raw = d.data() as Record<string, unknown>;
+    return {
+      id: d.id,
+      uid: String(raw.uid || ''),
+      playerName: String(raw.playerName || 'Jogador'),
+      email: String(raw.email || ''),
+      category: (raw.category as SupportCategory) || 'outro',
+      message: String(raw.message || ''),
+      pageContext: String(raw.pageContext || 'home'),
+      status: (raw.status as ReportStatus) || 'open',
+      createdAt: tsToIso(raw.createdAt as Timestamp | undefined),
+      resolvedBy: typeof raw.resolvedBy === 'string' ? raw.resolvedBy : undefined,
+    };
+  });
+}
+
+export async function adminUpdateSupportStatus(
+  adminUser: User,
+  ticketId: string,
+  status: 'resolved' | 'dismissed',
+  playerName: string
+): Promise<void> {
+  if (!firestoreDb) return;
+  await updateDoc(doc(firestoreDb, 'suporte', ticketId), {
+    status,
+    resolvedAt: serverTimestamp(),
+    resolvedBy: (adminUser.email || adminUser.uid).slice(0, 120),
+  });
+  await appendAdminLog({
+    adminUser,
+    action: `support_${status}`,
+    targetId: ticketId,
+    details: `Chamado de ${playerName} marcado como ${status}`,
+  });
+}
+
+export async function adminDeleteSupportTicket(
+  adminUser: User,
+  ticketId: string,
+  playerName: string
+): Promise<void> {
+  if (!firestoreDb) return;
+  await deleteDoc(doc(firestoreDb, 'suporte', ticketId));
+  await appendAdminLog({
+    adminUser,
+    action: 'support_deleted',
+    targetId: ticketId,
+    details: `Chamado de ${playerName} excluído`,
   });
 }
 

@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   XCircle,
   Search,
+  MessageSquare,
 } from 'lucide-react';
 import { DocumentSnapshot } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,20 +24,24 @@ import {
   AdminAuditLog,
   AdminAuthUser,
   adminDeleteLeaderboardEntry,
+  adminDeleteSupportTicket,
   adminResetLeaderboardScore,
   adminSanitizeNames,
   adminUpdateReportStatus,
+  adminUpdateSupportStatus,
   fetchAdminLeaderboardPage,
   fetchAdminLogs,
   fetchAdminReports,
+  fetchAdminSupportTickets,
   fetchAdminUsersApi,
   PlayerReport,
   postAdminUserAction,
+  SupportTicket,
 } from '../utils/admin';
 import { TeamCrest } from './TeamCrest';
 import { playSelectSound } from '../utils/audio';
 
-type AdminTab = 'leaderboard' | 'reports' | 'users' | 'logs';
+type AdminTab = 'leaderboard' | 'reports' | 'support' | 'users' | 'logs';
 
 interface AdminPanelProps {
   onBackHome: () => void;
@@ -46,6 +51,12 @@ const REASON_LABELS: Record<string, string> = {
   nick_ofensivo: 'Nick ofensivo',
   time_ofensivo: 'Time ofensivo',
   trapaca: 'Suspeita de trapaça',
+  outro: 'Outro',
+};
+
+const SUPPORT_CATEGORY_LABELS: Record<string, string> = {
+  bug: 'Bug',
+  sugestao: 'Sugestão',
   outro: 'Outro',
 };
 
@@ -63,6 +74,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackHome }) => {
   const [reports, setReports] = useState<PlayerReport[]>([]);
   const [reportFilter, setReportFilter] = useState<'open' | 'all'>('open');
   const [reportsLoading, setReportsLoading] = useState(false);
+
+  // Support tickets state
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [supportFilter, setSupportFilter] = useState<'open' | 'all'>('open');
+  const [supportLoading, setSupportLoading] = useState(false);
 
   // Users state
   const [authUsers, setAuthUsers] = useState<AdminAuthUser[]>([]);
@@ -105,6 +121,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackHome }) => {
     }
   }, [reportFilter]);
 
+  const loadSupport = useCallback(async () => {
+    setSupportLoading(true);
+    try {
+      const data = await fetchAdminSupportTickets(supportFilter);
+      setTickets(data);
+    } finally {
+      setSupportLoading(false);
+    }
+  }, [supportFilter]);
+
   const loadUsers = useCallback(
     async (opts?: { append?: boolean; pageToken?: string | null; search?: string }) => {
       if (!user) return;
@@ -141,9 +167,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackHome }) => {
     if (!isAdmin || !user) return;
     if (tab === 'leaderboard') loadLeaderboard(false, null);
     else if (tab === 'reports') loadReports();
+    else if (tab === 'support') loadSupport();
     else if (tab === 'users') loadUsers({ search: userSearch });
     else if (tab === 'logs') loadLogs();
-  }, [tab, isAdmin, user, loadLeaderboard, loadReports, loadUsers, loadLogs]);
+  }, [tab, isAdmin, user, loadLeaderboard, loadReports, loadSupport, loadUsers, loadLogs]);
 
   if (authLoading) {
     return (
@@ -225,6 +252,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackHome }) => {
           [
             { id: 'leaderboard', label: 'Placar', Icon: Trophy },
             { id: 'reports', label: 'Denúncias', Icon: Flag },
+            { id: 'support', label: 'Suporte', Icon: MessageSquare },
             { id: 'users', label: 'Usuários', Icon: Users },
             { id: 'logs', label: 'Registro', Icon: ScrollText },
           ] as const
@@ -497,7 +525,127 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackHome }) => {
         </div>
       )}
 
-      {/* TAB 3: USERS (SERVERLESS / MASKED EMAILS) */}
+      {/* TAB 3: SUPPORT TICKETS */}
+      {tab === 'support' && (
+        <div className="space-y-3 rounded-md border border-white/[0.08] bg-[#0b0e14]/85 p-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSupportFilter('open')}
+                className={`px-2.5 py-1 rounded text-xs font-mono-vct cursor-pointer ${
+                  supportFilter === 'open' ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Abertos
+              </button>
+              <button
+                type="button"
+                onClick={() => setSupportFilter('all')}
+                className={`px-2.5 py-1 rounded text-xs font-mono-vct cursor-pointer ${
+                  supportFilter === 'all' ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Todos
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={loadSupport}
+              className="px-2.5 py-1 rounded border border-white/12 text-xs font-mono-vct text-slate-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${supportLoading ? 'animate-spin' : ''}`} />
+              <span>Atualizar</span>
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {tickets.map(t => (
+              <div
+                key={t.id}
+                className="p-3 rounded border border-white/[0.08] bg-white/[0.02] flex flex-col sm:flex-row sm:items-start justify-between gap-3 text-xs font-mono-vct"
+              >
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-white">{t.playerName}</span>
+                    <span className="text-slate-400">{t.email}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold ${
+                        t.category === 'bug'
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : t.category === 'sugestao'
+                            ? 'bg-sky-500/20 text-sky-300'
+                            : 'bg-white/10 text-slate-300'
+                      }`}
+                    >
+                      {SUPPORT_CATEGORY_LABELS[t.category] || t.category}
+                    </span>
+                    <span className="text-[10px] text-slate-500 uppercase">
+                      Aba: {t.pageContext} · {t.status}
+                    </span>
+                  </div>
+                  <p className="font-sans text-sm text-slate-200 leading-relaxed whitespace-pre-wrap break-words">
+                    {t.message}
+                  </p>
+                  <div className="text-[11px] text-slate-500">
+                    {new Date(t.createdAt).toLocaleString('pt-BR')} · UID: {t.uid}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {t.status === 'open' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminUpdateSupportStatus(user, t.id, 'resolved', t.playerName);
+                          flashBanner('Chamado marcado como resolvido.');
+                          loadSupport();
+                        }}
+                        className="p-1.5 rounded border border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer"
+                        title="Marcar como resolvido"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminUpdateSupportStatus(user, t.id, 'dismissed', t.playerName);
+                          flashBanner('Chamado arquivado.');
+                          loadSupport();
+                        }}
+                        className="p-1.5 rounded border border-white/15 text-slate-400 hover:text-white cursor-pointer"
+                        title="Arquivar chamado"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await adminDeleteSupportTicket(user, t.id, t.playerName);
+                      flashBanner('Chamado excluído.');
+                      loadSupport();
+                    }}
+                    className="p-1.5 rounded border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 cursor-pointer"
+                    title="Excluir chamado"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {!supportLoading && tickets.length === 0 && (
+              <p className="py-6 text-center text-xs font-mono-vct text-slate-400">
+                Nenhum chamado de suporte encontrado.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: USERS (SERVERLESS / MASKED EMAILS) */}
       {tab === 'users' && (
         <div className="space-y-3 rounded-md border border-white/[0.08] bg-[#0b0e14]/85 p-4">
           <form

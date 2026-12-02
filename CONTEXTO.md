@@ -9,7 +9,17 @@
 
 ---
 
-## ⭐ ONDE PARAMOS: 01/12/2026 (quem: Giba + IA)
+## ⭐ ONDE PARAMOS: 02/12/2026 (quem: Giba + IA)
+
+**Feito hoje:**
+- Removida a duplicação do aviso da Riot no rodapé (mantido apenas o texto oficial em inglês no rodapé + versão completa EN/PT dentro do `LegalModal`).
+- Criado sistema de **Suporte & Bugs** (`src/components/SupportModal.tsx`) acessível pelo botão **`Suporte & Bugs`** no rodapé: usuários logados e verificados podem enviar relatos de bugs e sugestões diretamente para a coleção `/suporte` no Firestore.
+- Adicionada a aba **`Suporte`** no Painel de Admin (`src/components/AdminPanel.tsx`) com filtro (Abertos/Todos), leitura de mensagens, resolução/arquivamento e exclusão auditada em `registroAdmin`.
+- Atualizados `firestore.rules` e `firestore.indexes.json` para proteger `/suporte/{ticketId}` e indexar por `status + createdAt`.
+
+---
+
+## ⭐ SESSÃO ANTERIOR: 01/12/2026 (quem: Giba + IA)
 
 **Feito nesta sessão:**
 - Implementado **Placar de Líderes Online** integrado diretamente na `HomeScreen` e na aba *Ranking* da Sala de Troféus (`TrophyRoomModal`).

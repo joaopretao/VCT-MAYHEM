@@ -50,6 +50,21 @@ rules_version = '2';
 //      - details: string (required, length 0..300) - Human-readable summary of moderation action
 //      - createdAt: timestamp (required, must equal request.time) - Server timestamp of action
 //
+// 4. Collection: suporte
+//    Document ID: {ticketId} (auto-generated ID)
+//    Visibility: Custom-claim admin read/update/delete; authenticated owner read/delete; verified-email create
+//    Fields:
+//      - uid: string (required, immutable, must equal request.auth.uid on create) - Submitter UID
+//      - playerName: string (required, immutable, length 1..20) - Submitter display nickname snapshot
+//      - email: string (required, immutable, length 3..120, must equal request.auth.token.email on create) - Submitter email
+//      - category: string (required, immutable, enum: 'bug'|'sugestao'|'outro') - Ticket category
+//      - message: string (required, immutable, length 5..800, trimmed >= 5) - Ticket body
+//      - pageContext: string (required, immutable, length 0..40) - App screen/context identifier
+//      - status: string (required, 'open' on create; 'open'|'resolved'|'dismissed' on admin update) - Workflow state
+//      - createdAt: timestamp (required, immutable, must equal request.time on create) - Creation timestamp
+//      - resolvedAt: timestamp|null (optional on admin update) - Resolution timestamp
+//      - resolvedBy: string|null (optional on admin update, length 0..120) - Admin identifier who resolved
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -329,6 +344,103 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Domain Validators: Support Tickets (suporte)
+    // ===============================================================
+
+    function isValidSupportTicketCore(data) {
+      let allowedCategories = [
+        'bug',
+        'sugestao',
+        'outro'
+      ];
+
+      return validStringLength('uid', 1, 128) &&
+        validStringLength('playerName', 1, 20) &&
+        validStringLength('email', 3, 120) &&
+        data.category is string &&
+        data.category in allowedCategories &&
+        validStringLength('message', 5, 800) &&
+        data.message.trim().size() >= 5 &&
+        validStringLength('pageContext', 0, 40) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSupportTicketCreate(data) {
+      let createFields = [
+        'uid',
+        'playerName',
+        'email',
+        'category',
+        'message',
+        'pageContext',
+        'status',
+        'createdAt'
+      ];
+
+      return hasRequiredFields(createFields) &&
+        hasOnlyAllowedFields(createFields) &&
+        isValidSupportTicketCore(data) &&
+        data.uid == request.auth.uid &&
+        ('email' in request.auth.token) &&
+        data.email == request.auth.token.email &&
+        data.status is string &&
+        data.status == 'open' &&
+        data.createdAt == request.time;
+    }
+
+    function isValidSupportTicketUpdate(data) {
+      let requiredFields = [
+        'uid',
+        'playerName',
+        'email',
+        'category',
+        'message',
+        'pageContext',
+        'status',
+        'createdAt'
+      ];
+
+      let allowedFields = [
+        'uid',
+        'playerName',
+        'email',
+        'category',
+        'message',
+        'pageContext',
+        'status',
+        'createdAt',
+        'resolvedAt',
+        'resolvedBy'
+      ];
+
+      let immutableFields = [
+        'uid',
+        'playerName',
+        'email',
+        'category',
+        'message',
+        'pageContext',
+        'createdAt'
+      ];
+
+      let allowedStatuses = [
+        'open',
+        'resolved',
+        'dismissed'
+      ];
+
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
+        areImmutableFieldsUnchanged(immutableFields) &&
+        isValidSupportTicketCore(data) &&
+        data.status is string &&
+        data.status in allowedStatuses &&
+        (!('resolvedAt' in data) || data.resolvedAt == null || data.resolvedAt is timestamp) &&
+        (!('resolvedBy' in data) || data.resolvedBy == null ||
+         (data.resolvedBy is string && data.resolvedBy.size() <= 120));
+    }
+
+    // ===============================================================
     // Collection Rules
     // ===============================================================
 
@@ -389,6 +501,25 @@ service cloud.firestore {
 
       // Audit logs are strictly append-only and immutable — nobody may modify or delete existing log entries.
       allow update, delete: if false;
+    }
+
+    match /suporte/{ticketId} {
+      // Support tickets contain player email PII: readable only by custom-claim admins or the ticket owner.
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.uid == request.auth.uid);
+
+      // Authenticated users with a verified email may submit open support tickets bound to their own UID and email.
+      allow create: if isAuthenticated() &&
+        isEmailVerified() &&
+        isValidSupportTicketCreate(request.resource.data);
+
+      // Only custom-claim admins may update ticket workflow status and resolution metadata.
+      allow update: if isAdmin() &&
+        isValidSupportTicketUpdate(request.resource.data);
+
+      // Allow custom-claim admins or the ticket owner (for LGPD erasure) to delete support tickets.
+      allow delete: if isAdmin() ||
+        (isAuthenticated() && resource.data.uid == request.auth.uid);
     }
 
     // Default deny all other collections and documents
