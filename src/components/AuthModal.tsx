@@ -12,6 +12,7 @@ import {
   MailWarning,
   Trash2,
   KeyRound,
+  ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { PlayerRecords, UserTeamIdentity } from '../types';
@@ -25,6 +26,7 @@ interface AuthModalProps {
   teamIdentity: UserTeamIdentity;
   onEditTeamIdentity: () => void;
   onOpenLegal: (tab: LegalDocTab) => void;
+  onOpenAdmin: () => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -32,10 +34,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   teamIdentity,
   onEditTeamIdentity,
   onOpenLegal,
+  onOpenAdmin,
 }) => {
   const {
     user,
     emailVerified,
+    isAdmin,
     playerName,
     isAuthModalOpen,
     closeAuthModal,
@@ -402,23 +406,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
 
               {/* Session & Logout */}
-              <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between">
+              <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2 flex-wrap">
                 <span className="flex items-center gap-1.5 text-[11px] font-mono-vct text-emerald-400">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   Protegido pelo Firebase
                 </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    playSelectSound();
-                    await signOut();
-                    closeAuthModal();
-                  }}
-                  className="px-3 py-1.5 rounded border border-white/12 hover:border-white/30 text-xs font-mono-vct text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sair da conta</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSelectSound();
+                        closeAuthModal();
+                        onOpenAdmin();
+                      }}
+                      className="px-2.5 py-1.5 rounded border border-[#ff4655]/45 bg-[#ff4655]/15 hover:bg-[#ff4655]/25 text-xs font-mono-vct font-bold text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5 text-[#ff4655]" />
+                      <span>Painel Admin</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      playSelectSound();
+                      await signOut();
+                      closeAuthModal();
+                    }}
+                    className="px-3 py-1.5 rounded border border-white/12 hover:border-white/30 text-xs font-mono-vct text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sair da conta</span>
+                  </button>
+                </div>
               </div>
 
               {/* Separated LGPD Account Deletion Zone */}

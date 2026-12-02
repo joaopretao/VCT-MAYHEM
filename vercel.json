@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|brand/|flags/|logos/|maps/|players/|favicon\\.png|og-cover\\.png|ascent-minimap\\.png|ascent-splash\\.png|robots\\.txt).*)",
+      "source": "/((?!api/|assets/|brand/|flags/|logos/|maps/|players/|favicon\\.png|og-cover\\.png|ascent-minimap\\.png|ascent-splash\\.png|robots\\.txt).*)",
       "destination": "/index.html"
     }
   ],

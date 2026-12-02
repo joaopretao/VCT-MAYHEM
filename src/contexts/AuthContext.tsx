@@ -30,6 +30,7 @@ interface SignUpResult {
 interface AuthContextValue {
   user: User | null;
   emailVerified: boolean;
+  isAdmin: boolean;
   playerName: string;
   loading: boolean;
   isAuthModalOpen: boolean;
@@ -119,6 +120,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
 }) => {
   const [user, setUser] = useState<User | null>(null);
   const [emailVerified, setEmailVerified] = useState<boolean>(false);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [playerName, setPlayerName] = useState<string>(() => getPlayerNick());
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -136,6 +138,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         const resolved = resolveUserNick(nextUser);
         setPlayerName(resolved);
         setPlayerNick(resolved);
+        nextUser
+          .getIdTokenResult()
+          .then(res => setIsAdmin(res.claims.admin === true))
+          .catch(() => setIsAdmin(false));
+      } else {
+        setIsAdmin(false);
       }
       setLoading(false);
       notifyLeaderboardUpdated();
@@ -401,6 +409,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
       value={{
         user,
         emailVerified,
+        isAdmin,
         playerName,
         loading,
         isAuthModalOpen,

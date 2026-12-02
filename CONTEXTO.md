@@ -15,6 +15,8 @@
 - Implementado **Placar de Líderes Online** integrado diretamente na `HomeScreen` e na aba *Ranking* da Sala de Troféus (`TrophyRoomModal`).
 - Criado **HUD de Login Opcional** no canto superior direito (`Navbar` + `AuthModal`) conectado ao **Google Firebase** (`Auth` com Google 1-clique + E-mail/Senha forte, e `Firestore` em São Paulo).
 - Adicionado na tela de **Perfil do Jogador** (`AuthModal`), no HUD e no Placar o **escudo/foto e o nome da Equipe do Draft** (`TeamCrest` + `UserTeamIdentity`), com persistência local e sincronização no Firebase.
+- Criado **Painel de Administração** em `/admin` (`src/components/AdminPanel.tsx`, carregado via `React.lazy` apenas quando acessado), protegido no servidor por Custom Claim `admin: true` (`firestore.rules` + `/api/admin/users` via `firebase-admin`) e script `scripts/tornar-admin.mjs`.
+- Adicionadas 4 abas administrativas paginadas (`limit(50)`): **Placar** (moderação de nick/time, zerar pontos, remover), **Denúncias** (fila alimentada pelo botão discreto de denúncia no `LeaderboardPanel`), **Usuários** (e-mails mascarados com revelação auditada, banir/desbanir via Vercel serverless) e **Registro** (`registroAdmin` imutável).
 - Aplicado o **Pacote Essencial do Kit de Estrutura**:
   1. Criados `GEMINI.md`, `CONTEXTO.md`, `ERROS.md` e `DESIGN.md` na raiz.
   2. Endurecidas as regras anti-cheat em `firestore.rules` (exigência de `email_verified == true`, trava de subida máxima `+1` título / `+1` partida por gravação, `titles <= runsPlayed`, `bestStreak <= titles`, cooldown de 45s para subida de stats e permissão `admin` via custom claim) + filtro de palavras ofensivas (`src/utils/moderation.ts`).
@@ -22,9 +24,9 @@
   4. Atualizado o rodapé com o aviso oficial *"Legal Jibber Jabber"* da Riot Games (inglês + português), páginas/modais de **Termos de Uso** (`/termos`) e **Política de Privacidade — LGPD** (`/privacidade`), além de `rewrites` SPA em `vercel.json` e `robots.txt`.
 
 **Próximo passo sugerido:**
-1. No Firebase Console (`Authentication → Settings → Authorized domains`), garantir que `vct-mayhem.vercel.app` esteja autorizado para o popup de Login com Google.
-2. Restringir a `apiKey` pública no Google Cloud Console por *HTTP Referrer* (`vct-mayhem.vercel.app/*`, `vct-mayhem.firebaseapp.com/*`, `localhost:*`) e ativar **Firebase App Check** (reCAPTCHA v3 / Enterprise).
-3. Quando o placar crescer: criar função serverless `/api/partida` na Vercel para validação 100% server-side (`allow write: if false` no cliente) e Painel de Admin (`/admin`) com *Custom Claims*.
+1. Gerar a chave de Conta de Serviço no Firebase Console (`Configurações do projeto → Contas de serviço`) e rodar `node scripts/tornar-admin.mjs seu@email.com --key caminho/chave.json` para ativar seu acesso de admin (e opcionalmente salvar o JSON na variável `FIREBASE_SERVICE_ACCOUNT` na Vercel para habilitar a aba *Usuários*).
+2. No Firebase Console (`Authentication → Settings → Authorized domains`), garantir que `vct-mayhem.vercel.app` esteja autorizado para o popup de Login com Google.
+3. Restringir a `apiKey` pública no Google Cloud Console por *HTTP Referrer* e ativar **Firebase App Check**.
 
 **Pendências / decisões em aberto (Giba e João):**
 - [ ] Ter placar semanal/mensal que reseta além do placar geral histórico?

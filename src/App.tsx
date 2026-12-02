@@ -42,6 +42,9 @@ const OpponentBansModal = lazy(() =>
 const MayhemBonusModal = lazy(() =>
   import('./components/MayhemBonusModal').then(m => ({ default: m.MayhemBonusModal }))
 );
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then(m => ({ default: m.AdminPanel }))
+);
 
 const ModeLoadingFallback: React.FC = () => (
   <div className="flex-1 flex flex-col items-center justify-center py-20 gap-3 text-slate-300">
@@ -208,6 +211,24 @@ export default function App() {
   );
   const [inspectedPlayer, setInspectedPlayer] = useState<Player | null>(null);
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname.toLowerCase() === '/admin';
+  });
+
+  const handleOpenAdmin = useCallback(() => {
+    setIsAdminRoute(true);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/admin${window.location.search}`);
+    }
+  }, []);
+
+  const handleCloseAdmin = useCallback(() => {
+    setIsAdminRoute(false);
+    if (typeof window !== 'undefined' && window.location.pathname.toLowerCase() === '/admin') {
+      window.history.replaceState(null, '', `/${window.location.search}`);
+    }
+  }, []);
   const [legalModalTab, setLegalModalTab] = useState<LegalDocTab | null>(() => {
     if (typeof window === 'undefined') return null;
     const p = window.location.pathname.toLowerCase();
@@ -823,7 +844,10 @@ export default function App() {
       {/* Top Navbar */}
       <Navbar
         currentTab={currentTab}
-        onTabChange={handleTabChange}
+        onTabChange={tab => {
+          if (isAdminRoute) handleCloseAdmin();
+          handleTabChange(tab);
+        }}
         onOpenHelp={() => setShowRulesModal(true)}
         trophiesCount={championshipsCount}
         teamIdentity={teamIdentity}
@@ -842,6 +866,11 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-[1400px] w-full mx-auto px-2.5 py-2.5 md:px-4 md:py-4 flex flex-col relative z-10">
+        {isAdminRoute ? (
+          <Suspense fallback={<ModeLoadingFallback />}>
+            <AdminPanel onBackHome={handleCloseAdmin} />
+          </Suspense>
+        ) : (
         <AnimatePresence mode="wait">
           <motion.div
             key={activeViewKey}
@@ -954,6 +983,7 @@ export default function App() {
             )}
           </motion.div>
         </AnimatePresence>
+        )}
       </main>
 
       <footer className="relative z-10 w-full px-4 py-3.5 border-t border-white/[0.06] bg-[#0b0e14]/70 text-center space-y-1.5">
@@ -1056,6 +1086,7 @@ export default function App() {
         teamIdentity={teamIdentity}
         onEditTeamIdentity={() => setShowTeamIdentityModal(true)}
         onOpenLegal={handleOpenLegal}
+        onOpenAdmin={handleOpenAdmin}
       />
       <LegalModal
         activeTab={legalModalTab}

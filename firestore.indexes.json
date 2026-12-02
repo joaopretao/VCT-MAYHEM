@@ -8,6 +8,14 @@
         { "fieldPath": "titles", "order": "DESCENDING" },
         { "fieldPath": "bestOverallRating", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "denuncias",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

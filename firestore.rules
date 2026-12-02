@@ -6,23 +6,49 @@ rules_version = '2';
 //
 // This security rules file assumes the following data structures:
 //
-// Collection: leaderboard
-// Document ID: {userId} (matches Firebase Auth UID: request.auth.uid)
-// Public Visibility: Publicly readable (contains NO PII; only public game nickname, draft team identity, and stats)
-// Write Access: Owner-only with verified email (request.auth.token.email_verified == true)
-// Delete Access: Owner (including unverified users for LGPD erasure) or custom-claim Admin (request.auth.token.admin == true)
-// Fields:
-//   - playerName: string (required, length 1..20, non-blank) - Public display nickname on leaderboard
-//   - titles: int (required, 0..10000, <= runsPlayed, initial <= 1, step +0..+1 on update) - Total tournament titles won
-//   - bestOverallRating: int (required, 0..100, non-decreasing on update) - Highest lineup OVR achieved
-//   - bestStreak: int (required, 0..10000, <= titles, step +0..+1 on update) - Longest win streak achieved
-//   - runsPlayed: int (required, 0..100000, initial <= 3, step +0..+1 on update) - Total runs completed
-//   - score: int (required, must equal titles * 100 + bestOverallRating * 2 + bestStreak * 25) - Computed ranking score
-//   - updatedAt: timestamp (required, must equal request.time via serverTimestamp(); 45s cooldown when stats increase)
-//   - teamName: string (optional, length 1..30) - Player's draft team display name
-//   - teamEmblemId: string (optional, enum: 'shield'|'flame'|'crown'|'sword'|'phoenix'|'bolt') - Custom crest icon ID
-//   - teamColor: string (optional, length 4..16) - Team accent color string (e.g. hex code)
-//   - teamLogoKey: string (optional, length 0..60) - Official VCT team logo key, or "" when using a custom emblem
+// 1. Collection: leaderboard
+//    Document ID: {userId} (matches Firebase Auth UID: request.auth.uid)
+//    Public Visibility: Publicly readable (contains NO PII; only public game nickname, draft team identity, and stats)
+//    Create Access: Owner-only with verified email (request.auth.token.email_verified == true)
+//    Update Access: Verified owner (with anti-cheat step/cooldown checks) OR custom-claim Admin (moderation/reset)
+//    Delete Access: Owner (including unverified users for LGPD erasure) OR custom-claim Admin
+//    Fields:
+//      - playerName: string (required, length 1..20, non-blank) - Public display nickname on leaderboard
+//      - titles: int (required, 0..10000, <= runsPlayed, initial <= 1, owner step +0..+1) - Total titles won
+//      - bestOverallRating: int (required, 0..100, non-decreasing for owner) - Highest lineup OVR achieved
+//      - bestStreak: int (required, 0..10000, <= titles, owner step +0..+1) - Longest win streak achieved
+//      - runsPlayed: int (required, 0..100000, initial <= 3, owner step +0..+1) - Total runs completed
+//      - score: int (required, must equal titles * 100 + bestOverallRating * 2 + bestStreak * 25) - Ranking score
+//      - updatedAt: timestamp (required, must equal request.time via serverTimestamp(); 45s owner cooldown on stat gain)
+//      - teamName: string (optional, length 1..30) - Player's draft team display name
+//      - teamEmblemId: string (optional, enum: 'shield'|'flame'|'crown'|'sword'|'phoenix'|'bolt') - Custom crest ID
+//      - teamColor: string (optional, length 4..16) - Team accent color string
+//      - teamLogoKey: string (optional, length 0..60) - Official VCT team logo key, or "" when using custom emblem
+//
+// 2. Collection: denuncias
+//    Document ID: {reportId} (auto-generated ID)
+//    Visibility: Admin-only read/update/delete; authenticated + email-verified users may create reports
+//    Fields:
+//      - targetUserId: string (required, immutable, length 1..128) - Reported leaderboard user UID
+//      - targetPlayerName: string (required, immutable, length 1..20) - Snapshot of reported playerName
+//      - targetTeamName: string (required, immutable, length 0..30) - Snapshot of reported teamName
+//      - reason: string (required, immutable, enum: 'nick_ofensivo'|'time_ofensivo'|'trapaca'|'outro') - Report category
+//      - reporterUid: string (required, immutable, must equal request.auth.uid on create) - Reporter's UID
+//      - status: string (required, 'open' on create; 'open'|'resolved'|'dismissed' on admin update) - Workflow state
+//      - createdAt: timestamp (required, immutable, must equal request.time on create) - Creation timestamp
+//      - resolvedAt: timestamp|null (optional on admin update) - Moderation resolution timestamp
+//      - resolvedBy: string|null (optional on admin update, length 0..128) - Admin UID/identifier who resolved
+//
+// 3. Collection: registroAdmin
+//    Document ID: {logId} (auto-generated ID)
+//    Visibility: Admin-only read and create; strictly immutable (no updates or deletes)
+//    Fields:
+//      - adminUid: string (required, must equal request.auth.uid) - Acting admin UID
+//      - adminEmail: string (required, length 0..120) - Acting admin email snapshot
+//      - action: string (required, length 1..60) - Moderation action identifier
+//      - targetId: string (required, length 0..128) - Target user or report ID
+//      - details: string (required, length 0..300) - Human-readable summary of moderation action
+//      - createdAt: timestamp (required, must equal request.time) - Server timestamp of action
 //
 // ===============================================================
 
@@ -75,6 +101,11 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(fields);
     }
 
+    // Ensure specified fields have not been modified during an update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
     // Validate string type and character length bounds
     function validStringLength(field, minLen, maxLen) {
       return request.resource.data[field] is string &&
@@ -96,7 +127,7 @@ service cloud.firestore {
     }
 
     // ===============================================================
-    // Domain Validators (Used in BOTH create and update)
+    // Domain Validators: Leaderboard
     // ===============================================================
 
     function isValidLeaderboardEntry(data) {
@@ -187,6 +218,117 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Domain Validators: User Reports (denuncias)
+    // ===============================================================
+
+    function isValidReportCreate(data) {
+      let createFields = [
+        'targetUserId',
+        'targetPlayerName',
+        'targetTeamName',
+        'reason',
+        'reporterUid',
+        'status',
+        'createdAt'
+      ];
+
+      let allowedReasons = [
+        'nick_ofensivo',
+        'time_ofensivo',
+        'trapaca',
+        'outro'
+      ];
+
+      return hasRequiredFields(createFields) &&
+        hasOnlyAllowedFields(createFields) &&
+        validStringLength('targetUserId', 1, 128) &&
+        validStringLength('targetPlayerName', 1, 20) &&
+        validStringLength('targetTeamName', 0, 30) &&
+        data.reason is string &&
+        data.reason in allowedReasons &&
+        data.reporterUid is string &&
+        data.reporterUid == request.auth.uid &&
+        data.status is string &&
+        data.status == 'open' &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidReportUpdate(data) {
+      let requiredFields = [
+        'targetUserId',
+        'targetPlayerName',
+        'targetTeamName',
+        'reason',
+        'reporterUid',
+        'status',
+        'createdAt'
+      ];
+
+      let allowedFields = [
+        'targetUserId',
+        'targetPlayerName',
+        'targetTeamName',
+        'reason',
+        'reporterUid',
+        'status',
+        'createdAt',
+        'resolvedAt',
+        'resolvedBy'
+      ];
+
+      let immutableFields = [
+        'targetUserId',
+        'targetPlayerName',
+        'targetTeamName',
+        'reason',
+        'reporterUid',
+        'createdAt'
+      ];
+
+      let allowedStatuses = [
+        'open',
+        'resolved',
+        'dismissed'
+      ];
+
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
+        areImmutableFieldsUnchanged(immutableFields) &&
+        data.status is string &&
+        data.status in allowedStatuses &&
+        (!('resolvedAt' in data) || data.resolvedAt == null || data.resolvedAt is timestamp) &&
+        (!('resolvedBy' in data) || data.resolvedBy == null ||
+         (data.resolvedBy is string && data.resolvedBy.size() <= 128));
+    }
+
+    // ===============================================================
+    // Domain Validators: Admin Audit Logs (registroAdmin)
+    // ===============================================================
+
+    function isValidAdminLog(data) {
+      let logFields = [
+        'adminUid',
+        'adminEmail',
+        'action',
+        'targetId',
+        'details',
+        'createdAt'
+      ];
+
+      return hasRequiredFields(logFields) &&
+        hasOnlyAllowedFields(logFields) &&
+        data.adminUid is string &&
+        data.adminUid == request.auth.uid &&
+        validStringLength('adminEmail', 0, 120) &&
+        validStringLength('action', 1, 60) &&
+        validStringLength('targetId', 0, 128) &&
+        validStringLength('details', 0, 300) &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    // ===============================================================
     // Collection Rules
     // ===============================================================
 
@@ -202,18 +344,51 @@ service cloud.firestore {
         isValidLeaderboardEntry(request.resource.data) &&
         isValidInitialStats(request.resource.data);
 
-      // Only the verified authenticated owner may update their leaderboard document; schema, math, timestamp,
-      // non-decreasing stats, +1 step limits, and 45s stat-increase cooldown must all hold.
-      allow update: if isOwner(userId) &&
-        isEmailVerified() &&
-        uidNotModified() &&
-        isValidLeaderboardEntry(request.resource.data) &&
-        isNonDecreasingStats(request.resource.data, resource.data) &&
-        isValidStepIncrease(request.resource.data, resource.data) &&
-        isRespectingCooldown(request.resource.data, resource.data);
+      // Verified owner updates enforce anti-cheat monotonicity, +1 step caps, and 45s stat-gain cooldown;
+      // custom-claim admins may also moderate names or reset cheated stats while preserving valid schema/math.
+      allow update: if (
+          isOwner(userId) &&
+          isEmailVerified() &&
+          uidNotModified() &&
+          isValidLeaderboardEntry(request.resource.data) &&
+          isNonDecreasingStats(request.resource.data, resource.data) &&
+          isValidStepIncrease(request.resource.data, resource.data) &&
+          isRespectingCooldown(request.resource.data, resource.data)
+        ) || (
+          isAdmin() &&
+          uidNotModified() &&
+          isValidLeaderboardEntry(request.resource.data)
+        );
 
       // Allow the document owner (even if unverified, for LGPD erasure) or a custom-claim admin to delete.
       allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /denuncias/{reportId} {
+      // Reports contain reporterUid and moderation state — strictly restricted to custom-claim admins.
+      allow read: if isAdmin();
+
+      // Any authenticated user with a verified email may file an open report attributed to their own UID.
+      allow create: if isAuthenticated() &&
+        isEmailVerified() &&
+        isValidReportCreate(request.resource.data);
+
+      // Only custom-claim admins may update report workflow status/resolution metadata or delete reports.
+      allow update: if isAdmin() &&
+        isValidReportUpdate(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    match /registroAdmin/{logId} {
+      // Admin audit logs are strictly readable and appendable by custom-claim admins only.
+      allow read: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidAdminLog(request.resource.data);
+
+      // Audit logs are strictly append-only and immutable — nobody may modify or delete existing log entries.
+      allow update, delete: if false;
     }
 
     // Default deny all other collections and documents

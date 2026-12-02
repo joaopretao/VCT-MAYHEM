@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Crown, Edit3, Check, LogIn, RefreshCw } from 'lucide-react';
+import { Crown, Edit3, Check, LogIn, RefreshCw, Flag, X } from 'lucide-react';
 import { PlayerRecords } from '../types';
 import {
   fetchOnlineLeaderboard,
   LEADERBOARD_UPDATED_EVENT,
   LeaderboardEntry,
 } from '../utils/leaderboard';
+import { ReportReason, submitLeaderboardReport } from '../utils/admin';
 import { useAuth } from '../contexts/AuthContext';
 import { TeamCrest } from './TeamCrest';
 import { playSelectSound } from '../utils/audio';
@@ -14,12 +15,22 @@ interface LeaderboardPanelProps {
   records: PlayerRecords;
 }
 
+const REPORT_REASONS: { id: ReportReason; label: string }[] = [
+  { id: 'nick_ofensivo', label: 'Nick ofensivo' },
+  { id: 'time_ofensivo', label: 'Nome de equipe ofensivo' },
+  { id: 'trapaca', label: 'Pontuação suspeita' },
+  { id: 'outro', label: 'Outro motivo' },
+];
+
 export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _records }) => {
-  const { user, playerName, openAuthModal, updateNick } = useAuth();
+  const { user, emailVerified, playerName, openAuthModal, updateNick } = useAuth();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [editingNick, setEditingNick] = useState(false);
   const [draftNick, setDraftNick] = useState(playerName);
+  const [reportingEntry, setReportingEntry] = useState<LeaderboardEntry | null>(null);
+  const [reportReason, setReportReason] = useState<ReportReason>('nick_ofensivo');
+  const [reportStatusMsg, setReportStatusMsg] = useState<string | null>(null);
 
   const loadEntries = useCallback(async () => {
     setLoading(true);
@@ -48,6 +59,23 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _re
     playSelectSound();
     await updateNick(draftNick);
     setEditingNick(false);
+  };
+
+  const handleSubmitReport = async () => {
+    if (!user || !reportingEntry) return;
+    playSelectSound();
+    const res = await submitLeaderboardReport({
+      reporterUid: user.uid,
+      targetUserId: reportingEntry.id,
+      targetPlayerName: reportingEntry.playerName,
+      targetTeamName: reportingEntry.teamName,
+      reason: reportReason,
+    });
+    setReportingEntry(null);
+    setReportStatusMsg(
+      res.error || 'Denúncia enviada para moderação. Obrigado por ajudar a comunidade!'
+    );
+    setTimeout(() => setReportStatusMsg(null), 4000);
   };
 
   return (
@@ -137,6 +165,52 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _re
         </div>
       </div>
 
+      {/* Inline Report Bar (only visible when reporting a specific entry) */}
+      {reportingEntry && (
+        <div className="p-3 rounded-md border border-white/12 bg-[#111621] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-mono-vct">
+          <div className="flex items-center gap-2 text-slate-200">
+            <Flag className="w-3.5 h-3.5 text-[#ff4655] shrink-0" />
+            <span>
+              Denunciar <strong className="text-white">{reportingEntry.playerName}</strong>:
+            </span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <select
+              value={reportReason}
+              onChange={e => setReportReason(e.target.value as ReportReason)}
+              className="px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white focus:outline-none focus:border-[#ff4655]"
+            >
+              {REPORT_REASONS.map(r => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleSubmitReport}
+              className="px-2.5 py-1 rounded bg-[#ff4655] hover:bg-[#ff4655]/90 text-white font-bold uppercase cursor-pointer"
+            >
+              Enviar
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportingEntry(null)}
+              className="p-1 rounded text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Cancelar denúncia"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {reportStatusMsg && (
+        <div className="px-3 py-2 rounded border border-emerald-500/30 bg-emerald-500/10 text-xs font-mono-vct text-emerald-200">
+          {reportStatusMsg}
+        </div>
+      )}
+
       {/* Clean Table */}
       <div className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0b0e14]/70">
         <table className="w-full text-left border-collapse">
@@ -148,18 +222,19 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _re
               <th className="py-2.5 px-3 text-right">Melhor OVR</th>
               <th className="py-2.5 px-3 text-right hidden sm:table-cell">Seq.</th>
               <th className="py-2.5 px-3 text-right">Pontos</th>
+              {user && emailVerified && <th className="py-2.5 px-2 w-9" aria-label="Ações" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-white/[0.05] text-xs sm:text-sm font-mono-vct">
             {loading && entries.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-6 px-3 text-center text-xs text-slate-400">
+                <td colSpan={7} className="py-6 px-3 text-center text-xs text-slate-400">
                   Carregando ranking...
                 </td>
               </tr>
             ) : entries.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-6 px-3 text-center text-xs text-slate-400">
+                <td colSpan={7} className="py-6 px-3 text-center text-xs text-slate-400">
                   Nenhum jogador ranqueado ainda. Entre na sua conta no canto superior direito e inaugure o topo!
                 </td>
               </tr>
@@ -214,6 +289,24 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _re
                     <td className="py-2.5 px-3 text-right font-bold tabular-nums text-white">
                       {entry.score}
                     </td>
+                    {user && emailVerified && (
+                      <td className="py-2.5 px-2 text-right">
+                        {!entry.isCurrentUser && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playSelectSound();
+                              setReportingEntry(entry);
+                            }}
+                            className="p-1 rounded text-slate-500 hover:text-[#ff4655] hover:bg-white/[0.05] transition-colors cursor-pointer"
+                            title="Denunciar nick, time ou pontuação"
+                            aria-label={`Denunciar ${entry.playerName}`}
+                          >
+                            <Flag className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 );
               })
