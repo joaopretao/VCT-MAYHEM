@@ -1,0 +1,41 @@
+# CONTEXTO: leia primeiro
+
+> Ponto de partida de cada conversa nova. Atualizado ao final de toda sessão. A seção mais recente fica sempre no topo.
+
+**Versão no ar:** `1.0.0` (`package.json`)
+**Site:** https://vct-mayhem.vercel.app
+**Repositório:** `joaopretao/VCT-MAYHEM` (`main`)
+**Projeto Firebase:** `vct-mayhem` (Firestore `(default)` em `southamerica-east1` — São Paulo)
+
+---
+
+## ⭐ ONDE PARAMOS: 01/12/2026 (quem: Giba + IA)
+
+**Feito nesta sessão:**
+- Implementado **Placar de Líderes Online** integrado diretamente na `HomeScreen` e na aba *Ranking* da Sala de Troféus (`TrophyRoomModal`).
+- Criado **HUD de Login Opcional** no canto superior direito (`Navbar` + `AuthModal`) conectado ao **Google Firebase** (`Auth` com Google 1-clique + E-mail/Senha forte, e `Firestore` em São Paulo).
+- Adicionado na tela de **Perfil do Jogador** (`AuthModal`), no HUD e no Placar o **escudo/foto e o nome da Equipe do Draft** (`TeamCrest` + `UserTeamIdentity`), com persistência local e sincronização no Firebase.
+- Aplicado o **Pacote Essencial do Kit de Estrutura**:
+  1. Criados `GEMINI.md`, `CONTEXTO.md`, `ERROS.md` e `DESIGN.md` na raiz.
+  2. Endurecidas as regras anti-cheat em `firestore.rules` (exigência de `email_verified == true`, trava de subida máxima `+1` título / `+1` partida por gravação, `titles <= runsPlayed`, `bestStreak <= titles`, cooldown de 45s para subida de stats e permissão `admin` via custom claim) + filtro de palavras ofensivas (`src/utils/moderation.ts`).
+  3. Completado o ciclo de conta e LGPD: **"Esqueci minha senha"**, **verificação de e-mail** com botão de reenvio/checagem, aceite de Termos/Privacidade no cadastro e **"Excluir minha conta e dados"** (`deleteDoc` + `deleteUser`).
+  4. Atualizado o rodapé com o aviso oficial *"Legal Jibber Jabber"* da Riot Games (inglês + português), páginas/modais de **Termos de Uso** (`/termos`) e **Política de Privacidade — LGPD** (`/privacidade`), além de `rewrites` SPA em `vercel.json` e `robots.txt`.
+
+**Próximo passo sugerido:**
+1. No Firebase Console (`Authentication → Settings → Authorized domains`), garantir que `vct-mayhem.vercel.app` esteja autorizado para o popup de Login com Google.
+2. Restringir a `apiKey` pública no Google Cloud Console por *HTTP Referrer* (`vct-mayhem.vercel.app/*`, `vct-mayhem.firebaseapp.com/*`, `localhost:*`) e ativar **Firebase App Check** (reCAPTCHA v3 / Enterprise).
+3. Quando o placar crescer: criar função serverless `/api/partida` na Vercel para validação 100% server-side (`allow write: if false` no cliente) e Painel de Admin (`/admin`) com *Custom Claims*.
+
+**Pendências / decisões em aberto (Giba e João):**
+- [ ] Ter placar semanal/mensal que reseta além do placar geral histórico?
+- [ ] Criar ranking próprio para o modo Grid Diário e/ou Trivia?
+- [ ] Registrar domínio próprio (ex.: `.com.br`) para usar Resend nos e-mails transacionais?
+- [ ] Ativar anúncios passivos (AdSense) no futuro (exige banner de consentimento de cookies)?
+
+---
+
+## Decisões tomadas (mais recente em cima)
+
+- **01/12/2026:** Adotado **Firebase** (`Auth` + `Firestore` em São Paulo) como backend oficial do login opcional e placar, com botão *"Continuar com Google"* em destaque para evitar digitação de senhas fracas e alertas do gerenciador de senhas do Chrome.
+- **01/12/2026:** Login permanece **100% opcional** para jogar qualquer modo; apenas participar do Placar de Líderes exige conta autenticada e com e-mail verificado (`email_verified == true`).
+- **01/12/2026:** Subida de estatísticas no `leaderboard/{uid}` limitada a `+1` título e `+1` campanha por partida com cooldown de 45s nas regras do Firestore para impedir saltos instantâneos via console (`F12`), sem bloquear edições rápidas apenas de nick ou escudo da equipe.

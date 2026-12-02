@@ -9,14 +9,16 @@ rules_version = '2';
 // Collection: leaderboard
 // Document ID: {userId} (matches Firebase Auth UID: request.auth.uid)
 // Public Visibility: Publicly readable (contains NO PII; only public game nickname, draft team identity, and stats)
+// Write Access: Owner-only with verified email (request.auth.token.email_verified == true)
+// Delete Access: Owner (including unverified users for LGPD erasure) or custom-claim Admin (request.auth.token.admin == true)
 // Fields:
 //   - playerName: string (required, length 1..20, non-blank) - Public display nickname on leaderboard
-//   - titles: int (required, 0..10000, non-decreasing on update) - Total tournament titles won
+//   - titles: int (required, 0..10000, <= runsPlayed, initial <= 1, step +0..+1 on update) - Total tournament titles won
 //   - bestOverallRating: int (required, 0..100, non-decreasing on update) - Highest lineup OVR achieved
-//   - bestStreak: int (required, 0..10000, non-decreasing on update) - Longest win streak achieved
-//   - runsPlayed: int (required, 0..100000, non-decreasing on update) - Total runs completed
+//   - bestStreak: int (required, 0..10000, <= titles, step +0..+1 on update) - Longest win streak achieved
+//   - runsPlayed: int (required, 0..100000, initial <= 3, step +0..+1 on update) - Total runs completed
 //   - score: int (required, must equal titles * 100 + bestOverallRating * 2 + bestStreak * 25) - Computed ranking score
-//   - updatedAt: timestamp (required, must equal request.time via serverTimestamp()) - Last sync timestamp
+//   - updatedAt: timestamp (required, must equal request.time via serverTimestamp(); 45s cooldown when stats increase)
 //   - teamName: string (optional, length 1..30) - Player's draft team display name
 //   - teamEmblemId: string (optional, enum: 'shield'|'flame'|'crown'|'sword'|'phoenix'|'bolt') - Custom crest icon ID
 //   - teamColor: string (optional, length 4..16) - Team accent color string (e.g. hex code)
@@ -34,6 +36,16 @@ service cloud.firestore {
     // Check if the user is authenticated
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    // Check if authenticated user has a verified email address (Google Sign-In or confirmed Email/Password)
+    function isEmailVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Check if authenticated user holds trusted Firebase custom claim admin == true
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
     }
 
     // Check if authenticated user owns the resource matching {userId}
@@ -129,6 +141,8 @@ service cloud.firestore {
         isIntInRange(data.bestOverallRating, 0, 100) &&
         isIntInRange(data.bestStreak, 0, 10000) &&
         isIntInRange(data.runsPlayed, 0, 100000) &&
+        data.titles <= data.runsPlayed &&
+        data.bestStreak <= data.titles &&
         data.score is int &&
         data.score == (data.titles * 100 + data.bestOverallRating * 2 + data.bestStreak * 25) &&
         data.updatedAt is timestamp &&
@@ -139,12 +153,37 @@ service cloud.firestore {
         isValidOptionalString('teamLogoKey', 0, 60);
     }
 
+    // Anti-cheat initial ceiling on document creation (prevents F12 console injection of huge starting stats)
+    function isValidInitialStats(data) {
+      return data.titles <= 1 &&
+        data.runsPlayed <= 3;
+    }
+
     // Prevent decreasing historical high-water mark records while allowing nick/team-only updates (==)
     function isNonDecreasingStats(newData, existingData) {
       return newData.titles >= existingData.titles &&
         newData.bestOverallRating >= existingData.bestOverallRating &&
         newData.bestStreak >= existingData.bestStreak &&
         newData.runsPlayed >= existingData.runsPlayed;
+    }
+
+    // Anti-cheat per-update step cap (at most +1 run/title/streak per completed tournament sync)
+    function isValidStepIncrease(newData, existingData) {
+      return newData.titles <= existingData.titles + 1 &&
+        newData.runsPlayed <= existingData.runsPlayed + 1 &&
+        newData.bestStreak <= existingData.bestStreak + 1;
+    }
+
+    // Enforce 45-second minimum interval when gameplay stats increase, while allowing instant nick/team edits
+    function isRespectingCooldown(newData, existingData) {
+      let statsIncreased = newData.titles > existingData.titles ||
+        newData.runsPlayed > existingData.runsPlayed ||
+        newData.bestStreak > existingData.bestStreak ||
+        newData.bestOverallRating > existingData.bestOverallRating;
+
+      return !statsIncreased ||
+        (existingData.updatedAt is timestamp &&
+         request.time >= existingData.updatedAt + duration.value(45, 's'));
     }
 
     // ===============================================================
@@ -156,20 +195,25 @@ service cloud.firestore {
       // Safe for public read because documents contain zero PII.
       allow read: if true;
 
-      // Only the authenticated owner may create their leaderboard document with strictly validated data.
+      // Only the verified authenticated owner may create their leaderboard document within initial stat bounds.
       allow create: if isOwner(userId) &&
+        isEmailVerified() &&
         uidUnchanged() &&
-        isValidLeaderboardEntry(request.resource.data);
+        isValidLeaderboardEntry(request.resource.data) &&
+        isValidInitialStats(request.resource.data);
 
-      // Only the authenticated owner may update their leaderboard document; schema, math, timestamp,
-      // and non-decreasing stat invariants must all hold.
+      // Only the verified authenticated owner may update their leaderboard document; schema, math, timestamp,
+      // non-decreasing stats, +1 step limits, and 45s stat-increase cooldown must all hold.
       allow update: if isOwner(userId) &&
+        isEmailVerified() &&
         uidNotModified() &&
         isValidLeaderboardEntry(request.resource.data) &&
-        isNonDecreasingStats(request.resource.data, resource.data);
+        isNonDecreasingStats(request.resource.data, resource.data) &&
+        isValidStepIncrease(request.resource.data, resource.data) &&
+        isRespectingCooldown(request.resource.data, resource.data);
 
-      // Allow the authenticated owner to delete their own leaderboard entry.
-      allow delete: if isOwner(userId);
+      // Allow the document owner (even if unverified, for LGPD erasure) or a custom-claim admin to delete.
+      allow delete: if isOwner(userId) || isAdmin();
     }
 
     // Default deny all other collections and documents

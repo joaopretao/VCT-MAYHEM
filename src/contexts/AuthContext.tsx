@@ -1,7 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
@@ -11,11 +14,13 @@ import {
 import { PlayerRecords, UserTeamIdentity } from '../types';
 import { firebaseAuth, googleAuthProvider, isFirebaseConfigured } from '../utils/firebaseClient';
 import {
+  deleteOwnLeaderboardEntry,
   getPlayerNick,
   notifyLeaderboardUpdated,
   setPlayerNick,
   syncOnlineLeaderboardEntry,
 } from '../utils/leaderboard';
+import { containsOffensiveText, stripUnsafeChars } from '../utils/moderation';
 
 interface SignUpResult {
   needsEmailConfirmation: boolean;
@@ -24,6 +29,7 @@ interface SignUpResult {
 
 interface AuthContextValue {
   user: User | null;
+  emailVerified: boolean;
   playerName: string;
   loading: boolean;
   isAuthModalOpen: boolean;
@@ -32,6 +38,10 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<{ error?: string }>;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (email: string, password: string, nick: string) => Promise<SignUpResult>;
+  resetPassword: (email: string) => Promise<{ message: string; error?: string }>;
+  resendVerificationEmail: () => Promise<{ error?: string }>;
+  refreshVerificationStatus: () => Promise<{ verified: boolean; error?: string }>;
+  deleteAccount: () => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   updateNick: (newNick: string) => Promise<{ error?: string }>;
 }
@@ -54,12 +64,14 @@ const WEAK_PASSWORDS = new Set([
 
 function resolveUserNick(user: User | null): string {
   if (user?.displayName && user.displayName.trim().length > 0) {
-    return user.displayName.trim().slice(0, 20);
+    const clean = stripUnsafeChars(user.displayName).slice(0, 20);
+    if (clean && !containsOffensiveText(clean)) return clean;
   }
   const stored = getPlayerNick();
   if (stored && stored !== 'Jogador') return stored;
   if (user?.email) {
-    return user.email.split('@')[0].slice(0, 20) || 'Jogador';
+    const prefix = stripUnsafeChars(user.email.split('@')[0]).slice(0, 20);
+    if (prefix && !containsOffensiveText(prefix)) return prefix;
   }
   return 'Jogador';
 }
@@ -75,6 +87,10 @@ function formatFirebaseAuthError(err: unknown): string {
       return 'Este e-mail já possui conta cadastrada.';
     case 'auth/weak-password':
       return 'Escolha uma senha mais forte (mínimo 8 caracteres com letras e números).';
+    case 'auth/too-many-requests':
+      return 'Muitas tentativas seguidas. Aguarde alguns instantes antes de tentar novamente.';
+    case 'auth/requires-recent-login':
+      return 'Por segurança, saia da conta, entre novamente e repita a exclusão.';
     case 'auth/popup-closed-by-user':
       return 'Login com Google cancelado.';
     case 'auth/unauthorized-domain':
@@ -102,6 +118,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   children,
 }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [emailVerified, setEmailVerified] = useState<boolean>(false);
   const [playerName, setPlayerName] = useState<string>(() => getPlayerNick());
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -114,6 +131,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
 
     const unsubscribe = onAuthStateChanged(firebaseAuth, nextUser => {
       setUser(nextUser);
+      setEmailVerified(Boolean(nextUser?.emailVerified));
       if (nextUser) {
         const resolved = resolveUserNick(nextUser);
         setPlayerName(resolved);
@@ -127,11 +145,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !emailVerified) return;
     let cancelled = false;
 
     syncOnlineLeaderboardEntry({
       userId: user.uid,
+      emailVerified: true,
       playerName: resolveUserNick(user),
       records,
       teamIdentity,
@@ -178,6 +197,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     };
   }, [
     user,
+    emailVerified,
     records.titles,
     records.bestOverallRating,
     records.bestStreak,
@@ -198,12 +218,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
       const cred = await signInWithPopup(firebaseAuth, googleAuthProvider);
       const cleanNick = setPlayerNick(resolveUserNick(cred.user));
       setPlayerName(cleanNick);
-      await syncOnlineLeaderboardEntry({
-        userId: cred.user.uid,
-        playerName: cleanNick,
-        records,
-        teamIdentity,
-      });
+      setEmailVerified(Boolean(cred.user.emailVerified));
+      if (cred.user.emailVerified) {
+        await syncOnlineLeaderboardEntry({
+          userId: cred.user.uid,
+          emailVerified: true,
+          playerName: cleanNick,
+          records,
+          teamIdentity,
+        });
+      }
       return {};
     } catch (err) {
       return { error: formatFirebaseAuthError(err) };
@@ -215,7 +239,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
       return { error: 'Firebase ainda não configurado.' };
     }
     try {
-      await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      const cred = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      setEmailVerified(Boolean(cred.user.emailVerified));
       return {};
     } catch (err) {
       return { error: formatFirebaseAuthError(err) };
@@ -228,6 +253,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         return { needsEmailConfirmation: false, error: 'Firebase ainda não configurado.' };
       }
 
+      const trimmedNick = stripUnsafeChars(nick).slice(0, 20);
+      if (!trimmedNick || containsOffensiveText(trimmedNick)) {
+        return {
+          needsEmailConfirmation: false,
+          error: 'Escolha um nick válido e respeitoso para o placar.',
+        };
+      }
+
       if (password.length < 8 || WEAK_PASSWORDS.has(password.toLowerCase())) {
         return {
           needsEmailConfirmation: false,
@@ -236,19 +269,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         };
       }
 
-      const cleanNick = setPlayerNick(nick);
+      const cleanNick = setPlayerNick(trimmedNick);
       setPlayerName(cleanNick);
 
       try {
         const cred = await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
         await updateProfile(cred.user, { displayName: cleanNick });
-        await syncOnlineLeaderboardEntry({
-          userId: cred.user.uid,
-          playerName: cleanNick,
-          records,
-          teamIdentity,
-        });
-        return { needsEmailConfirmation: false };
+        await sendEmailVerification(cred.user);
+        setEmailVerified(Boolean(cred.user.emailVerified));
+        return { needsEmailConfirmation: !cred.user.emailVerified };
       } catch (err) {
         return {
           needsEmailConfirmation: false,
@@ -256,8 +285,79 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         };
       }
     },
-    [records, teamIdentity]
+    []
   );
+
+  const resetPassword = useCallback(async (email: string) => {
+    const neutralMessage =
+      'Se este e-mail tiver uma conta cadastrada, enviamos um link para redefinir sua senha (confira também a caixa de spam).';
+    if (!firebaseAuth) {
+      return { message: neutralMessage, error: 'Firebase ainda não configurado.' };
+    }
+    try {
+      await sendPasswordResetEmail(firebaseAuth, email.trim());
+      return { message: neutralMessage };
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/user-not-found' || code === 'auth/invalid-email') {
+        // Never leak whether an email exists
+        return { message: neutralMessage };
+      }
+      return { message: neutralMessage, error: formatFirebaseAuthError(err) };
+    }
+  }, []);
+
+  const resendVerificationEmail = useCallback(async () => {
+    if (!firebaseAuth?.currentUser) {
+      return { error: 'Nenhuma conta conectada.' };
+    }
+    try {
+      await sendEmailVerification(firebaseAuth.currentUser);
+      return {};
+    } catch (err) {
+      return { error: formatFirebaseAuthError(err) };
+    }
+  }, []);
+
+  const refreshVerificationStatus = useCallback(async () => {
+    if (!firebaseAuth?.currentUser) {
+      return { verified: false, error: 'Nenhuma conta conectada.' };
+    }
+    try {
+      await firebaseAuth.currentUser.reload();
+      await firebaseAuth.currentUser.getIdToken(true);
+      const verified = Boolean(firebaseAuth.currentUser.emailVerified);
+      setEmailVerified(verified);
+      if (verified) {
+        await syncOnlineLeaderboardEntry({
+          userId: firebaseAuth.currentUser.uid,
+          emailVerified: true,
+          playerName: resolveUserNick(firebaseAuth.currentUser),
+          records,
+          teamIdentity,
+        });
+      }
+      return { verified };
+    } catch (err) {
+      return { verified: false, error: formatFirebaseAuthError(err) };
+    }
+  }, [records, teamIdentity]);
+
+  const deleteAccount = useCallback(async () => {
+    if (!firebaseAuth?.currentUser) {
+      return { error: 'Nenhuma conta conectada.' };
+    }
+    const targetUser = firebaseAuth.currentUser;
+    try {
+      // Order required by LGPD reliability rule: delete database data FIRST, then Auth user
+      await deleteOwnLeaderboardEntry(targetUser.uid);
+      await deleteUser(targetUser);
+      notifyLeaderboardUpdated();
+      return {};
+    } catch (err) {
+      return { error: formatFirebaseAuthError(err) };
+    }
+  }, []);
 
   const signOut = useCallback(async () => {
     if (!firebaseAuth) return;
@@ -267,31 +367,40 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
 
   const updateNick = useCallback(
     async (newNick: string) => {
-      const clean = setPlayerNick(newNick);
+      const cleaned = stripUnsafeChars(newNick).slice(0, 20);
+      if (!cleaned || containsOffensiveText(cleaned)) {
+        return { error: 'Escolha um nick válido e sem termos ofensivos.' };
+      }
+
+      const clean = setPlayerNick(cleaned);
       setPlayerName(clean);
 
       if (!user) return {};
 
       try {
         await updateProfile(user, { displayName: clean });
-        await syncOnlineLeaderboardEntry({
-          userId: user.uid,
-          playerName: clean,
-          records,
-          teamIdentity,
-        });
+        if (emailVerified) {
+          await syncOnlineLeaderboardEntry({
+            userId: user.uid,
+            emailVerified: true,
+            playerName: clean,
+            records,
+            teamIdentity,
+          });
+        }
         return {};
       } catch (err) {
         return { error: formatFirebaseAuthError(err) };
       }
     },
-    [user, records, teamIdentity]
+    [user, emailVerified, records, teamIdentity]
   );
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        emailVerified,
         playerName,
         loading,
         isAuthModalOpen,
@@ -300,6 +409,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         signInWithGoogle,
         signIn,
         signUp,
+        resetPassword,
+        resendVerificationEmail,
+        refreshVerificationStatus,
+        deleteAccount,
         signOut,
         updateNick,
       }}

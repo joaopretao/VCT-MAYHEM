@@ -8,6 +8,12 @@ import { TeamIdentityModal, DEFAULT_TEAM_IDENTITY } from './components/TeamCrest
 import { DraftTutorialModal, hasSeenDraftTutorial } from './components/DraftTutorialModal';
 import { AuthProvider } from './contexts/AuthContext';
 import { AuthModal } from './components/AuthModal';
+import { LegalModal } from './components/LegalModal';
+import {
+  LegalDocTab,
+  RIOT_JIBBER_JABBER_EN,
+  RIOT_JIBBER_JABBER_PT,
+} from './legal/legalDocs';
 
 const ValorantDraftBoard = lazy(() =>
   import('./components/ValorantDraftBoard').then(m => ({ default: m.ValorantDraftBoard }))
@@ -202,6 +208,31 @@ export default function App() {
   );
   const [inspectedPlayer, setInspectedPlayer] = useState<Player | null>(null);
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalDocTab | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const p = window.location.pathname.toLowerCase();
+    if (p === '/termos') return 'terms';
+    if (p === '/privacidade') return 'privacy';
+    return null;
+  });
+
+  const handleOpenLegal = useCallback((tab: LegalDocTab) => {
+    setLegalModalTab(tab);
+    if (typeof window !== 'undefined') {
+      const nextPath = tab === 'terms' ? '/termos' : '/privacidade';
+      window.history.replaceState(null, '', `${nextPath}${window.location.search}`);
+    }
+  }, []);
+
+  const handleCloseLegal = useCallback(() => {
+    setLegalModalTab(null);
+    if (typeof window !== 'undefined') {
+      const p = window.location.pathname.toLowerCase();
+      if (p === '/termos' || p === '/privacidade') {
+        window.history.replaceState(null, '', `/${window.location.search}`);
+      }
+    }
+  }, []);
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
   const [campaignHistory, setCampaignHistory] = useState<CampaignHistory[]>([]);
   const [playerRecords, setPlayerRecords] = useState<PlayerRecords>(EMPTY_PLAYER_RECORDS);
@@ -925,10 +956,38 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      <footer className="relative z-10 w-full px-3 py-2 text-center pointer-events-none select-none">
-        <p className="font-mono-vct text-[10px] tracking-wide text-slate-400/35">
-          Projeto de fã sem fins lucrativos e sem afiliação oficial com a Riot Games. Inspirado no LoLdle Worlds Mayhem, usando atletas e escudos do cenário competitivo de VALORANT.
+      <footer className="relative z-10 w-full px-4 py-3.5 border-t border-white/[0.06] bg-[#0b0e14]/70 text-center space-y-1.5">
+        <p className="max-w-4xl mx-auto font-mono-vct text-[10px] sm:text-[11px] leading-relaxed text-slate-400">
+          {RIOT_JIBBER_JABBER_EN}
         </p>
+        <p className="max-w-4xl mx-auto font-mono-vct text-[10px] leading-relaxed text-slate-500">
+          {RIOT_JIBBER_JABBER_PT}
+        </p>
+        <div className="flex items-center justify-center gap-3 text-[11px] font-mono-vct text-slate-300 pt-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              playSelectSound();
+              handleOpenLegal('terms');
+            }}
+            className="underline decoration-white/30 hover:text-white hover:decoration-[#ff4655] transition-colors cursor-pointer"
+          >
+            Termos de Uso
+          </button>
+          <span className="text-slate-600" aria-hidden>
+            ·
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              playSelectSound();
+              handleOpenLegal('privacy');
+            }}
+            className="underline decoration-white/30 hover:text-white hover:decoration-[#ff4655] transition-colors cursor-pointer"
+          >
+            Política de Privacidade (LGPD)
+          </button>
+        </div>
       </footer>
 
       {/* Lazy-Loaded Modals */}
@@ -996,6 +1055,12 @@ export default function App() {
         records={playerRecords}
         teamIdentity={teamIdentity}
         onEditTeamIdentity={() => setShowTeamIdentityModal(true)}
+        onOpenLegal={handleOpenLegal}
+      />
+      <LegalModal
+        activeTab={legalModalTab}
+        onSelectTab={handleOpenLegal}
+        onClose={handleCloseLegal}
       />
       <Analytics
         mode={import.meta.env.PROD ? 'production' : 'development'}

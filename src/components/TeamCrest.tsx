@@ -3,6 +3,7 @@ import { Shield, Flame, Crown, Swords, Crosshair, Zap, Dices, X, Check, Search }
 import { CustomEmblemId, UserTeamIdentity } from '../types';
 import { TEAM_REAL_LOGOS, getTeamLogoData } from '../data/teamLogos';
 import { playSelectSound } from '../utils/audio';
+import { containsOffensiveText, stripUnsafeChars } from '../utils/moderation';
 import { TeamLogo } from './TeamLogo';
 import { Card, PrimaryButton, SecondaryButton } from './ui';
 
@@ -176,9 +177,13 @@ export const TeamIdentityModal: React.FC<TeamIdentityModalProps> = ({
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
     playSelectSound();
-    const trimmed = name.trim().slice(0, 18);
+    const cleaned = stripUnsafeChars(name).slice(0, 18);
+    const safeName =
+      cleaned.length > 0 && !containsOffensiveText(cleaned)
+        ? cleaned.toUpperCase()
+        : DEFAULT_TEAM_IDENTITY.name;
     onSave({
-      name: trimmed.length > 0 ? trimmed.toUpperCase() : DEFAULT_TEAM_IDENTITY.name,
+      name: safeName,
       emblemId,
       color,
       logoTeamKey,
