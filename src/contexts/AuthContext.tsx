@@ -8,7 +8,7 @@ import {
   updateProfile,
   User,
 } from 'firebase/auth';
-import { PlayerRecords } from '../types';
+import { PlayerRecords, UserTeamIdentity } from '../types';
 import { firebaseAuth, googleAuthProvider, isFirebaseConfigured } from '../utils/firebaseClient';
 import {
   getPlayerNick,
@@ -86,15 +86,19 @@ function formatFirebaseAuthError(err: unknown): string {
 
 interface AuthProviderProps {
   records: PlayerRecords;
+  teamIdentity: UserTeamIdentity;
   onMergeCloudRecords?: (
     cloudStats: Pick<PlayerRecords, 'titles' | 'bestOverallRating' | 'bestStreak' | 'runsPlayed'>
   ) => void;
+  onRestoreCloudTeamIdentity?: (identity: UserTeamIdentity) => void;
   children: React.ReactNode;
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({
   records,
+  teamIdentity,
   onMergeCloudRecords,
+  onRestoreCloudTeamIdentity,
   children,
 }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -130,19 +134,41 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
       userId: user.uid,
       playerName: resolveUserNick(user),
       records,
+      teamIdentity,
     }).then(synced => {
-      if (cancelled || !synced || !onMergeCloudRecords) return;
+      if (cancelled || !synced) return;
+
       if (
-        synced.titles > records.titles ||
-        synced.bestOverallRating > records.bestOverallRating ||
-        synced.bestStreak > records.bestStreak ||
-        synced.runsPlayed > records.runsPlayed
+        onMergeCloudRecords &&
+        (synced.titles > records.titles ||
+          synced.bestOverallRating > records.bestOverallRating ||
+          synced.bestStreak > records.bestStreak ||
+          synced.runsPlayed > records.runsPlayed)
       ) {
         onMergeCloudRecords({
           titles: synced.titles,
           bestOverallRating: synced.bestOverallRating,
           bestStreak: synced.bestStreak,
           runsPlayed: synced.runsPlayed,
+        });
+      }
+
+      const localIsDefault =
+        teamIdentity.name === 'SEU ELENCO' &&
+        !teamIdentity.logoTeamKey &&
+        teamIdentity.emblemId === 'shield';
+
+      if (
+        onRestoreCloudTeamIdentity &&
+        localIsDefault &&
+        synced.teamName &&
+        (synced.teamName !== 'SEU ELENCO' || synced.teamLogoKey)
+      ) {
+        onRestoreCloudTeamIdentity({
+          name: synced.teamName,
+          emblemId: synced.teamEmblemId || 'shield',
+          color: synced.teamColor || '#ff4655',
+          logoTeamKey: synced.teamLogoKey,
         });
       }
     });
@@ -156,7 +182,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     records.bestOverallRating,
     records.bestStreak,
     records.runsPlayed,
+    teamIdentity.name,
+    teamIdentity.emblemId,
+    teamIdentity.color,
+    teamIdentity.logoTeamKey,
     onMergeCloudRecords,
+    onRestoreCloudTeamIdentity,
   ]);
 
   const signInWithGoogle = useCallback(async () => {
@@ -171,12 +202,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         userId: cred.user.uid,
         playerName: cleanNick,
         records,
+        teamIdentity,
       });
       return {};
     } catch (err) {
       return { error: formatFirebaseAuthError(err) };
     }
-  }, [records]);
+  }, [records, teamIdentity]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!firebaseAuth) {
@@ -214,6 +246,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
           userId: cred.user.uid,
           playerName: cleanNick,
           records,
+          teamIdentity,
         });
         return { needsEmailConfirmation: false };
       } catch (err) {
@@ -223,7 +256,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         };
       }
     },
-    [records]
+    [records, teamIdentity]
   );
 
   const signOut = useCallback(async () => {
@@ -245,13 +278,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
           userId: user.uid,
           playerName: clean,
           records,
+          teamIdentity,
         });
         return {};
       } catch (err) {
         return { error: formatFirebaseAuthError(err) };
       }
     },
-    [user, records]
+    [user, records, teamIdentity]
   );
 
   return (

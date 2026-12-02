@@ -7,6 +7,7 @@ import {
   LeaderboardEntry,
 } from '../utils/leaderboard';
 import { useAuth } from '../contexts/AuthContext';
+import { TeamCrest } from './TeamCrest';
 import { playSelectSound } from '../utils/audio';
 
 interface LeaderboardPanelProps {
@@ -142,7 +143,7 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _re
           <thead>
             <tr className="border-b border-white/[0.08] text-[11px] font-mono-vct uppercase tracking-wider text-slate-400">
               <th className="py-2.5 px-3 w-12">#</th>
-              <th className="py-2.5 px-3">Jogador</th>
+              <th className="py-2.5 px-3">Jogador / Equipe</th>
               <th className="py-2.5 px-3 text-right">Títulos</th>
               <th className="py-2.5 px-3 text-right">Melhor OVR</th>
               <th className="py-2.5 px-3 text-right hidden sm:table-cell">Seq.</th>
@@ -178,13 +179,32 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _re
                     <td className="py-2.5 px-3 font-bold">
                       <span className={isFirst ? 'text-amber-400' : 'text-slate-400'}>#{rank}</span>
                     </td>
-                    <td className="py-2.5 px-3 font-semibold flex items-center gap-2">
-                      <span className="truncate max-w-[140px] sm:max-w-none">{entry.playerName}</span>
-                      {entry.isCurrentUser && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#ff4655]/20 text-[#ff4655] text-[10px] uppercase tracking-wider font-bold">
-                          Você
-                        </span>
-                      )}
+                    <td className="py-2.5 px-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <TeamCrest
+                          emblemId={entry.teamEmblemId || 'shield'}
+                          color={entry.teamColor || '#ff4655'}
+                          logoTeamKey={entry.teamLogoKey}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold truncate max-w-[130px] sm:max-w-none">
+                              {entry.playerName}
+                            </span>
+                            {entry.isCurrentUser && (
+                              <span className="px-1.5 py-0.5 rounded bg-[#ff4655]/20 text-[#ff4655] text-[10px] uppercase tracking-wider font-bold">
+                                Você
+                              </span>
+                            )}
+                          </div>
+                          {entry.teamName && (
+                            <div className="text-[10px] uppercase tracking-wider text-slate-400 truncate">
+                              {entry.teamName}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="py-2.5 px-3 text-right tabular-nums">{entry.titles}</td>
                     <td className="py-2.5 px-3 text-right tabular-nums">{entry.bestOverallRating}</td>

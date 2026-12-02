@@ -8,7 +8,7 @@ rules_version = '2';
 //
 // Collection: leaderboard
 // Document ID: {userId} (matches Firebase Auth UID: request.auth.uid)
-// Public Visibility: Publicly readable (contains NO PII; only public game nickname and gameplay stats)
+// Public Visibility: Publicly readable (contains NO PII; only public game nickname, draft team identity, and stats)
 // Fields:
 //   - playerName: string (required, length 1..20, non-blank) - Public display nickname on leaderboard
 //   - titles: int (required, 0..10000, non-decreasing on update) - Total tournament titles won
@@ -17,6 +17,10 @@ rules_version = '2';
 //   - runsPlayed: int (required, 0..100000, non-decreasing on update) - Total runs completed
 //   - score: int (required, must equal titles * 100 + bestOverallRating * 2 + bestStreak * 25) - Computed ranking score
 //   - updatedAt: timestamp (required, must equal request.time via serverTimestamp()) - Last sync timestamp
+//   - teamName: string (optional, length 1..30) - Player's draft team display name
+//   - teamEmblemId: string (optional, enum: 'shield'|'flame'|'crown'|'sword'|'phoenix'|'bolt') - Custom crest icon ID
+//   - teamColor: string (optional, length 4..16) - Team accent color string (e.g. hex code)
+//   - teamLogoKey: string (optional, length 0..60) - Official VCT team logo key, or "" when using a custom emblem
 //
 // ===============================================================
 
@@ -66,6 +70,14 @@ service cloud.firestore {
         request.resource.data[field].size() <= maxLen;
     }
 
+    // Validate optional string field (if present, must be a string within length bounds)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
     // Validate integer type and inclusive numeric range bounds
     function isIntInRange(value, minVal, maxVal) {
       return value is int && value >= minVal && value <= maxVal;
@@ -76,7 +88,7 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidLeaderboardEntry(data) {
-      let allowedFields = [
+      let requiredFields = [
         'playerName',
         'titles',
         'bestOverallRating',
@@ -86,7 +98,30 @@ service cloud.firestore {
         'updatedAt'
       ];
 
-      return hasRequiredFields(allowedFields) &&
+      let allowedFields = [
+        'playerName',
+        'titles',
+        'bestOverallRating',
+        'bestStreak',
+        'runsPlayed',
+        'score',
+        'updatedAt',
+        'teamName',
+        'teamEmblemId',
+        'teamColor',
+        'teamLogoKey'
+      ];
+
+      let allowedEmblems = [
+        'shield',
+        'flame',
+        'crown',
+        'sword',
+        'phoenix',
+        'bolt'
+      ];
+
+      return hasRequiredFields(requiredFields) &&
         hasOnlyAllowedFields(allowedFields) &&
         validStringLength('playerName', 1, 20) &&
         data.playerName.trim().size() >= 1 &&
@@ -97,10 +132,14 @@ service cloud.firestore {
         data.score is int &&
         data.score == (data.titles * 100 + data.bestOverallRating * 2 + data.bestStreak * 25) &&
         data.updatedAt is timestamp &&
-        data.updatedAt == request.time;
+        data.updatedAt == request.time &&
+        isValidOptionalString('teamName', 1, 30) &&
+        (!('teamEmblemId' in data) || (data.teamEmblemId is string && data.teamEmblemId in allowedEmblems)) &&
+        isValidOptionalString('teamColor', 4, 16) &&
+        isValidOptionalString('teamLogoKey', 0, 60);
     }
 
-    // Prevent decreasing historical high-water mark records while allowing nick-only updates (==)
+    // Prevent decreasing historical high-water mark records while allowing nick/team-only updates (==)
     function isNonDecreasingStats(newData, existingData) {
       return newData.titles >= existingData.titles &&
         newData.bestOverallRating >= existingData.bestOverallRating &&

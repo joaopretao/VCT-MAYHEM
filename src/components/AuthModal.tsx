@@ -1,15 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { X, LogIn, UserPlus, LogOut, Crown, Check, Loader2, ShieldCheck } from 'lucide-react';
+import { X, LogIn, UserPlus, LogOut, Crown, Check, Loader2, ShieldCheck, Palette } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { PlayerRecords } from '../types';
+import { PlayerRecords, UserTeamIdentity } from '../types';
 import { computeLeaderboardScore } from '../utils/leaderboard';
+import { TeamCrest } from './TeamCrest';
 import { playSelectSound } from '../utils/audio';
 
 interface AuthModalProps {
   records: PlayerRecords;
+  teamIdentity: UserTeamIdentity;
+  onEditTeamIdentity: () => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ records }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({
+  records,
+  teamIdentity,
+  onEditTeamIdentity,
+}) => {
   const {
     user,
     playerName,
@@ -111,6 +118,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ records }) => {
   };
 
   const currentScore = computeLeaderboardScore(records);
+  const accentColor = teamIdentity.color || '#ff4655';
 
   return (
     <div
@@ -121,7 +129,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ records }) => {
         className="relative w-full max-w-md rounded-md border border-white/12 bg-[#0b0e14] p-5 shadow-2xl space-y-4"
         onClick={e => e.stopPropagation()}
       >
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-[#ff4655]" aria-hidden />
+        <div
+          className="absolute inset-x-0 top-0 h-[2px]"
+          style={{ backgroundColor: user ? accentColor : '#ff4655' }}
+          aria-hidden
+        />
 
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
@@ -129,12 +141,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ records }) => {
             <div className="flex items-center gap-2">
               <Crown className="w-4 h-4 text-[#ff4655]" />
               <h2 className="font-mono-vct text-sm font-bold uppercase tracking-wider text-white">
-                {user ? 'Sua Conta Firebase' : 'Ranking VCT (Firebase)'}
+                {user ? 'Perfil do Jogador' : 'Ranking VCT (Firebase)'}
               </h2>
             </div>
             <p className="text-xs text-slate-400 mt-1">
               {user
-                ? 'Seus títulos ficam salvos com segurança no Google Firebase.'
+                ? 'Sua equipe do Draft e seus títulos sincronizados no placar global.'
                 : 'Opcional — jogue livremente sem conta ou entre para disputar o placar.'}
             </p>
           </div>
@@ -150,32 +162,70 @@ export const AuthModal: React.FC<AuthModalProps> = ({ records }) => {
 
         {user ? (
           <div className="space-y-4 pt-1">
-            {/* Connected Account Summary */}
-            <div className="p-3 rounded border border-white/[0.08] bg-white/[0.03] space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono-vct">
-                <span className="text-slate-400">Conta vinculada</span>
-                <span className="text-slate-200 truncate max-w-[220px]">{user.email}</span>
+            {/* Draft Team Identity Hero Card (Photo/Crest + Team Name) */}
+            <div
+              className="relative overflow-hidden rounded-md border p-3.5 flex items-center justify-between gap-3"
+              style={{
+                borderColor: `${accentColor}4d`,
+                background: `linear-gradient(125deg, ${accentColor}1f 0%, rgba(17,22,33,0.92) 70%)`,
+              }}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <TeamCrest
+                  emblemId={teamIdentity.emblemId}
+                  color={accentColor}
+                  logoTeamKey={teamIdentity.logoTeamKey}
+                  size="lg"
+                  className="w-14 h-14 rounded-md"
+                />
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-mono-vct uppercase tracking-widest text-slate-400">
+                    Equipe do Draft
+                  </span>
+                  <h3 className="font-display text-2xl leading-none uppercase tracking-wide text-white truncate">
+                    {teamIdentity.name}
+                  </h3>
+                  <span className="block text-[11px] font-mono-vct text-slate-400 truncate mt-1">
+                    {user.email}
+                  </span>
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-center font-mono-vct">
-                <div className="p-2 rounded bg-[#0b0e14]/80">
-                  <div className="text-[10px] uppercase text-slate-400">Títulos</div>
-                  <div className="text-sm font-bold text-amber-400">{records.titles}</div>
-                </div>
-                <div className="p-2 rounded bg-[#0b0e14]/80">
-                  <div className="text-[10px] uppercase text-slate-400">Melhor OVR</div>
-                  <div className="text-sm font-bold text-white">{records.bestOverallRating}</div>
-                </div>
-                <div className="p-2 rounded bg-[#0b0e14]/80">
-                  <div className="text-[10px] uppercase text-slate-400">Pontos</div>
-                  <div className="text-sm font-bold text-[#ff4655]">{currentScore}</div>
-                </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playSelectSound();
+                  closeAuthModal();
+                  onEditTeamIdentity();
+                }}
+                className="shrink-0 px-2.5 py-1.5 rounded border border-white/15 bg-[#0b0e14]/80 hover:border-white/35 text-xs font-mono-vct font-bold text-slate-200 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Trocar foto/escudo e nome da equipe do Draft"
+              >
+                <Palette className="w-3.5 h-3.5" style={{ color: accentColor }} />
+                <span>Editar</span>
+              </button>
+            </div>
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-3 gap-2 text-center font-mono-vct">
+              <div className="p-2.5 rounded border border-white/[0.07] bg-white/[0.03]">
+                <div className="text-[10px] uppercase text-slate-400">Títulos</div>
+                <div className="text-sm font-bold text-amber-400">{records.titles}</div>
+              </div>
+              <div className="p-2.5 rounded border border-white/[0.07] bg-white/[0.03]">
+                <div className="text-[10px] uppercase text-slate-400">Melhor OVR</div>
+                <div className="text-sm font-bold text-white">{records.bestOverallRating}</div>
+              </div>
+              <div className="p-2.5 rounded border border-white/[0.07] bg-white/[0.03]">
+                <div className="text-[10px] uppercase text-slate-400">Pontos</div>
+                <div className="text-sm font-bold text-[#ff4655]">{currentScore}</div>
               </div>
             </div>
 
             {/* Edit Nick */}
             <form onSubmit={handleSaveProfileNick} className="space-y-1.5">
               <label className="block text-xs font-mono-vct uppercase tracking-wider text-slate-300">
-                Nick no Placar
+                Seu Nick no Placar
               </label>
               <div className="flex items-center gap-2">
                 <input

@@ -133,9 +133,46 @@ export default function App() {
   const [dailyCompleted, setDailyCompleted] = useState<boolean>(() => hasCompletedDailyDraft());
   const [seedCopied, setSeedCopied] = useState<boolean>(false);
   const [equippedFrameId, setEquippedFrameId] = useState<CardFrameId>('default');
-  const [teamIdentity, setTeamIdentity] = useState<UserTeamIdentity>(
-    restoredRun?.teamIdentity ?? DEFAULT_TEAM_IDENTITY
-  );
+  const [teamIdentity, setTeamIdentity] = useState<UserTeamIdentity>(() => {
+    if (restoredRun?.teamIdentity) return restoredRun.teamIdentity;
+    try {
+      const savedIdentity = localStorage.getItem('vct_mayhem_team_identity');
+      if (savedIdentity) {
+        const parsed = JSON.parse(savedIdentity);
+        if (parsed && typeof parsed.name === 'string') {
+          return {
+            name: parsed.name,
+            emblemId: parsed.emblemId || DEFAULT_TEAM_IDENTITY.emblemId,
+            color: parsed.color || DEFAULT_TEAM_IDENTITY.color,
+            logoTeamKey: parsed.logoTeamKey || undefined,
+          };
+        }
+      }
+      const savedCampaigns = localStorage.getItem('vct_mayhem_campaigns');
+      if (savedCampaigns) {
+        const campaigns = JSON.parse(savedCampaigns);
+        if (Array.isArray(campaigns) && campaigns.length > 0 && campaigns[0]?.teamName) {
+          return {
+            name: campaigns[0].teamName,
+            emblemId: campaigns[0].teamEmblemId || DEFAULT_TEAM_IDENTITY.emblemId,
+            color: campaigns[0].teamColor || DEFAULT_TEAM_IDENTITY.color,
+            logoTeamKey: campaigns[0].teamLogoKey || undefined,
+          };
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_TEAM_IDENTITY;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('vct_mayhem_team_identity', JSON.stringify(teamIdentity));
+    } catch {
+      // ignore storage errors
+    }
+  }, [teamIdentity]);
   const [showTeamIdentityModal, setShowTeamIdentityModal] = useState<boolean>(false);
   const [showTutorialModal, setShowTutorialModal] = useState<boolean>(false);
   const [pendingBansNotice, setPendingBansNotice] = useState<boolean>(false);
@@ -741,7 +778,12 @@ export default function App() {
   }, [activeViewKey]);
 
   return (
-    <AuthProvider records={playerRecords} onMergeCloudRecords={handleMergeCloudRecords}>
+    <AuthProvider
+      records={playerRecords}
+      teamIdentity={teamIdentity}
+      onMergeCloudRecords={handleMergeCloudRecords}
+      onRestoreCloudTeamIdentity={setTeamIdentity}
+    >
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-hidden bg-transparent text-slate-100 flex flex-col selection:bg-[#ff4655] selection:text-white relative isolate">
       {/* Crisp Full-HD Map Background synced with active mode & tournament map */}
@@ -753,6 +795,7 @@ export default function App() {
         onTabChange={handleTabChange}
         onOpenHelp={() => setShowRulesModal(true)}
         trophiesCount={championshipsCount}
+        teamIdentity={teamIdentity}
       />
 
       {/* Non-blocking VCT Broadcast Slash Sweep on Tab/Phase Switch */}
@@ -949,7 +992,11 @@ export default function App() {
           />
         )}
       </Suspense>
-      <AuthModal records={playerRecords} />
+      <AuthModal
+        records={playerRecords}
+        teamIdentity={teamIdentity}
+        onEditTeamIdentity={() => setShowTeamIdentityModal(true)}
+      />
       <Analytics
         mode={import.meta.env.PROD ? 'production' : 'development'}
         route={analyticsRoute}

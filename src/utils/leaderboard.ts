@@ -10,12 +10,21 @@ import {
   setDoc,
   Timestamp,
 } from 'firebase/firestore';
-import { PlayerRecords } from '../types';
+import { CustomEmblemId, PlayerRecords, UserTeamIdentity } from '../types';
 import { firestoreDb } from './firebaseClient';
 
 export const PLAYER_NICK_STORAGE_KEY = 'vct_mayhem_player_nick';
 export const LEADERBOARD_UPDATED_EVENT = 'vct-leaderboard-updated';
 const LEADERBOARD_COLLECTION = 'leaderboard';
+
+const VALID_EMBLEMS = new Set<CustomEmblemId>([
+  'shield',
+  'flame',
+  'crown',
+  'sword',
+  'phoenix',
+  'bolt',
+]);
 
 export interface LeaderboardEntry {
   id: string;
@@ -25,6 +34,10 @@ export interface LeaderboardEntry {
   bestStreak: number;
   runsPlayed: number;
   score: number;
+  teamName?: string;
+  teamEmblemId?: CustomEmblemId;
+  teamColor?: string;
+  teamLogoKey?: string;
   isCurrentUser?: boolean;
   updatedAt: string;
 }
@@ -36,6 +49,10 @@ interface FirestoreLeaderboardDoc {
   bestStreak?: number;
   runsPlayed?: number;
   score?: number;
+  teamName?: string;
+  teamEmblemId?: string;
+  teamColor?: string;
+  teamLogoKey?: string;
   updatedAt?: Timestamp | null;
 }
 
@@ -69,6 +86,13 @@ export function setPlayerNick(nick: string): string {
   return clean;
 }
 
+function sanitizeEmblem(raw?: string): CustomEmblemId {
+  if (raw && VALID_EMBLEMS.has(raw as CustomEmblemId)) {
+    return raw as CustomEmblemId;
+  }
+  return 'shield';
+}
+
 function mapFirestoreDoc(
   docId: string,
   raw: FirestoreLeaderboardDoc,
@@ -91,6 +115,10 @@ function mapFirestoreDoc(
     bestStreak,
     runsPlayed,
     score,
+    teamName: typeof raw.teamName === 'string' && raw.teamName.trim() ? raw.teamName.slice(0, 30) : undefined,
+    teamEmblemId: raw.teamEmblemId ? sanitizeEmblem(raw.teamEmblemId) : undefined,
+    teamColor: typeof raw.teamColor === 'string' && raw.teamColor.length >= 4 ? raw.teamColor.slice(0, 16) : undefined,
+    teamLogoKey: typeof raw.teamLogoKey === 'string' && raw.teamLogoKey.trim() ? raw.teamLogoKey.slice(0, 60) : undefined,
     isCurrentUser: Boolean(currentUserId && docId === currentUserId),
     updatedAt:
       raw.updatedAt && typeof raw.updatedAt.toDate === 'function'
@@ -149,10 +177,11 @@ export async function syncOnlineLeaderboardEntry(params: {
   userId: string;
   playerName: string;
   records: PlayerRecords;
+  teamIdentity?: UserTeamIdentity;
 }): Promise<LeaderboardEntry | null> {
   if (!firestoreDb) return null;
 
-  const { userId, records } = params;
+  const { userId, records, teamIdentity } = params;
   const cleanName = params.playerName.trim().slice(0, 20) || 'Jogador';
 
   try {
@@ -177,6 +206,29 @@ export async function syncOnlineLeaderboardEntry(params: {
     const computedScore =
       mergedTitles * 100 + mergedBestOvr * 2 + mergedBestStreak * 25;
 
+    const isLocalDefaultTeam =
+      !teamIdentity ||
+      (teamIdentity.name === 'SEU ELENCO' && !teamIdentity.logoTeamKey && teamIdentity.emblemId === 'shield');
+
+    const resolvedTeamName = (
+      (!isLocalDefaultTeam ? teamIdentity?.name : existing?.teamName || teamIdentity?.name) ||
+      'SEU ELENCO'
+    )
+      .trim()
+      .slice(0, 30);
+    const resolvedEmblemId = sanitizeEmblem(
+      !isLocalDefaultTeam ? teamIdentity?.emblemId : existing?.teamEmblemId || teamIdentity?.emblemId
+    );
+    const resolvedColor = (
+      (!isLocalDefaultTeam ? teamIdentity?.color : existing?.teamColor || teamIdentity?.color) ||
+      '#ff4655'
+    ).slice(0, 16);
+    const resolvedLogoKey = (
+      (!isLocalDefaultTeam
+        ? teamIdentity?.logoTeamKey || ''
+        : existing?.teamLogoKey || teamIdentity?.logoTeamKey || '')
+    ).slice(0, 60);
+
     const ref = doc(firestoreDb, LEADERBOARD_COLLECTION, userId);
     await setDoc(ref, {
       playerName: cleanName,
@@ -185,6 +237,10 @@ export async function syncOnlineLeaderboardEntry(params: {
       bestStreak: mergedBestStreak,
       runsPlayed: mergedRuns,
       score: computedScore,
+      teamName: resolvedTeamName || 'SEU ELENCO',
+      teamEmblemId: resolvedEmblemId,
+      teamColor: resolvedColor,
+      teamLogoKey: resolvedLogoKey,
       updatedAt: serverTimestamp(),
     });
 
@@ -196,6 +252,10 @@ export async function syncOnlineLeaderboardEntry(params: {
       bestStreak: mergedBestStreak,
       runsPlayed: mergedRuns,
       score: computedScore,
+      teamName: resolvedTeamName || 'SEU ELENCO',
+      teamEmblemId: resolvedEmblemId,
+      teamColor: resolvedColor,
+      teamLogoKey: resolvedLogoKey || undefined,
       isCurrentUser: true,
       updatedAt: new Date().toISOString(),
     };

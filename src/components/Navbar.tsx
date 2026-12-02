@@ -3,6 +3,8 @@ import { Home, Trophy, Volume2, VolumeX, HelpCircle, Gamepad2, Grid3X3, Search, 
 import type { LucideIcon } from 'lucide-react';
 import { isAudioEnabled, toggleAudio, playSelectSound } from '../utils/audio';
 import { useAuth } from '../contexts/AuthContext';
+import { UserTeamIdentity } from '../types';
+import { TeamCrest } from './TeamCrest';
 
 export type TabId = 'home' | 'draft' | 'grid' | 'trivia' | 'history';
 
@@ -11,6 +13,7 @@ interface NavbarProps {
   onTabChange: (tab: TabId) => void;
   onOpenHelp: () => void;
   trophiesCount: number;
+  teamIdentity?: UserTeamIdentity;
 }
 
 const TABS: { id: TabId; label: string; Icon: LucideIcon }[] = [
@@ -26,6 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onTabChange,
   onOpenHelp,
   trophiesCount,
+  teamIdentity,
 }) => {
   const [audioOn, setAudioOn] = React.useState<boolean>(true);
   const { user, playerName, loading: authLoading, openAuthModal } = useAuth();
@@ -144,8 +148,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             {user ? (
               <>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden />
+                {teamIdentity && (
+                  <TeamCrest
+                    emblemId={teamIdentity.emblemId}
+                    color={teamIdentity.color}
+                    logoTeamKey={teamIdentity.logoTeamKey}
+                    size="xs"
+                  />
+                )}
                 <span className="max-w-[84px] sm:max-w-[120px] truncate">{playerName}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden />
               </>
             ) : (
               <>
