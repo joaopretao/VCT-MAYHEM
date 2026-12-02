@@ -1,8 +1,21 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+} from 'firebase/firestore';
 import { PlayerRecords } from '../types';
-import { supabase } from './supabaseClient';
+import { firestoreDb } from './firebaseClient';
 
 export const PLAYER_NICK_STORAGE_KEY = 'vct_mayhem_player_nick';
 export const LEADERBOARD_UPDATED_EVENT = 'vct-leaderboard-updated';
+const LEADERBOARD_COLLECTION = 'leaderboard';
 
 export interface LeaderboardEntry {
   id: string;
@@ -16,21 +29,24 @@ export interface LeaderboardEntry {
   updatedAt: string;
 }
 
-interface LeaderboardDbRow {
-  user_id: string;
-  player_name: string;
-  titles: number;
-  best_overall_rating: number;
-  best_streak: number;
-  runs_played: number;
-  score: number;
-  updated_at: string;
+interface FirestoreLeaderboardDoc {
+  playerName?: string;
+  titles?: number;
+  bestOverallRating?: number;
+  bestStreak?: number;
+  runsPlayed?: number;
+  score?: number;
+  updatedAt?: Timestamp | null;
 }
 
 export function computeLeaderboardScore(
   records: Pick<PlayerRecords, 'titles' | 'bestOverallRating' | 'bestStreak'>
 ): number {
-  return records.titles * 100 + records.bestOverallRating * 2 + records.bestStreak * 25;
+  return (
+    Math.max(0, Math.floor(records.titles || 0)) * 100 +
+    Math.min(100, Math.max(0, Math.round(records.bestOverallRating || 0))) * 2 +
+    Math.max(0, Math.floor(records.bestStreak || 0)) * 25
+  );
 }
 
 export function getPlayerNick(): string {
@@ -53,17 +69,33 @@ export function setPlayerNick(nick: string): string {
   return clean;
 }
 
-function mapDbRow(row: LeaderboardDbRow, currentUserId?: string | null): LeaderboardEntry {
+function mapFirestoreDoc(
+  docId: string,
+  raw: FirestoreLeaderboardDoc,
+  currentUserId?: string | null
+): LeaderboardEntry {
+  const titles = typeof raw.titles === 'number' ? raw.titles : 0;
+  const bestOverallRating = typeof raw.bestOverallRating === 'number' ? raw.bestOverallRating : 0;
+  const bestStreak = typeof raw.bestStreak === 'number' ? raw.bestStreak : 0;
+  const runsPlayed = typeof raw.runsPlayed === 'number' ? raw.runsPlayed : 0;
+  const score =
+    typeof raw.score === 'number'
+      ? raw.score
+      : computeLeaderboardScore({ titles, bestOverallRating, bestStreak });
+
   return {
-    id: row.user_id,
-    playerName: row.player_name,
-    titles: row.titles,
-    bestOverallRating: row.best_overall_rating,
-    bestStreak: row.best_streak,
-    runsPlayed: row.runs_played,
-    score: row.score,
-    isCurrentUser: Boolean(currentUserId && row.user_id === currentUserId),
-    updatedAt: row.updated_at,
+    id: docId,
+    playerName: (raw.playerName || 'Jogador').slice(0, 20),
+    titles,
+    bestOverallRating,
+    bestStreak,
+    runsPlayed,
+    score,
+    isCurrentUser: Boolean(currentUserId && docId === currentUserId),
+    updatedAt:
+      raw.updatedAt && typeof raw.updatedAt.toDate === 'function'
+        ? raw.updatedAt.toDate().toISOString()
+        : new Date().toISOString(),
   };
 }
 
@@ -75,33 +107,42 @@ export function notifyLeaderboardUpdated(): void {
 
 export async function fetchOnlineLeaderboard(
   currentUserId?: string | null,
-  limit: number = 25
+  maxEntries: number = 25
 ): Promise<LeaderboardEntry[]> {
-  const { data, error } = await supabase
-    .from('leaderboard_entries')
-    .select('user_id, player_name, titles, best_overall_rating, best_streak, runs_played, score, updated_at')
-    .order('score', { ascending: false })
-    .order('titles', { ascending: false })
-    .order('best_overall_rating', { ascending: false })
-    .limit(limit);
+  if (!firestoreDb) return [];
 
-  if (error || !data) {
-    if (error) console.error('Erro ao carregar placar online:', error.message);
+  try {
+    const leaderboardQuery = query(
+      collection(firestoreDb, LEADERBOARD_COLLECTION),
+      orderBy('score', 'desc'),
+      limit(maxEntries)
+    );
+    const snapshot = await getDocs(leaderboardQuery);
+    const items = snapshot.docs.map(snap =>
+      mapFirestoreDoc(snap.id, snap.data() as FirestoreLeaderboardDoc, currentUserId)
+    );
+
+    return items.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.titles !== a.titles) return b.titles - a.titles;
+      return b.bestOverallRating - a.bestOverallRating;
+    });
+  } catch (err) {
+    console.error('Erro ao carregar placar do Firebase:', err);
     return [];
   }
-
-  return (data as LeaderboardDbRow[]).map(row => mapDbRow(row, currentUserId));
 }
 
 export async function fetchOwnLeaderboardRow(userId: string): Promise<LeaderboardEntry | null> {
-  const { data, error } = await supabase
-    .from('leaderboard_entries')
-    .select('user_id, player_name, titles, best_overall_rating, best_streak, runs_played, score, updated_at')
-    .eq('user_id', userId)
-    .maybeSingle();
+  if (!firestoreDb) return null;
 
-  if (error || !data) return null;
-  return mapDbRow(data as LeaderboardDbRow, userId);
+  try {
+    const snap = await getDoc(doc(firestoreDb, LEADERBOARD_COLLECTION, userId));
+    if (!snap.exists()) return null;
+    return mapFirestoreDoc(snap.id, snap.data() as FirestoreLeaderboardDoc, userId);
+  } catch {
+    return null;
+  }
 }
 
 export async function syncOnlineLeaderboardEntry(params: {
@@ -109,41 +150,60 @@ export async function syncOnlineLeaderboardEntry(params: {
   playerName: string;
   records: PlayerRecords;
 }): Promise<LeaderboardEntry | null> {
+  if (!firestoreDb) return null;
+
   const { userId, records } = params;
   const cleanName = params.playerName.trim().slice(0, 20) || 'Jogador';
 
-  const existing = await fetchOwnLeaderboardRow(userId);
+  try {
+    const existing = await fetchOwnLeaderboardRow(userId);
 
-  const mergedTitles = Math.max(records.titles || 0, existing?.titles || 0);
-  const mergedBestOvr = Math.min(
-    100,
-    Math.max(Math.round(records.bestOverallRating || 0), existing?.bestOverallRating || 0)
-  );
-  const mergedBestStreak = Math.max(records.bestStreak || 0, existing?.bestStreak || 0);
-  const mergedRuns = Math.max(records.runsPlayed || 0, existing?.runsPlayed || 0);
+    const mergedTitles = Math.min(
+      10000,
+      Math.max(0, Math.floor(records.titles || 0), existing?.titles || 0)
+    );
+    const mergedBestOvr = Math.min(
+      100,
+      Math.max(0, Math.round(records.bestOverallRating || 0), existing?.bestOverallRating || 0)
+    );
+    const mergedBestStreak = Math.min(
+      10000,
+      Math.max(0, Math.floor(records.bestStreak || 0), existing?.bestStreak || 0)
+    );
+    const mergedRuns = Math.min(
+      100000,
+      Math.max(0, Math.floor(records.runsPlayed || 0), existing?.runsPlayed || 0)
+    );
+    const computedScore =
+      mergedTitles * 100 + mergedBestOvr * 2 + mergedBestStreak * 25;
 
-  const { data, error } = await supabase
-    .from('leaderboard_entries')
-    .upsert(
-      {
-        user_id: userId,
-        player_name: cleanName,
-        titles: mergedTitles,
-        best_overall_rating: mergedBestOvr,
-        best_streak: mergedBestStreak,
-        runs_played: mergedRuns,
-      },
-      { onConflict: 'user_id' }
-    )
-    .select('user_id, player_name, titles, best_overall_rating, best_streak, runs_played, score, updated_at')
-    .single();
+    const ref = doc(firestoreDb, LEADERBOARD_COLLECTION, userId);
+    await setDoc(ref, {
+      playerName: cleanName,
+      titles: mergedTitles,
+      bestOverallRating: mergedBestOvr,
+      bestStreak: mergedBestStreak,
+      runsPlayed: mergedRuns,
+      score: computedScore,
+      updatedAt: serverTimestamp(),
+    });
 
-  if (error || !data) {
-    if (error) console.error('Erro ao sincronizar placar:', error.message);
+    const synced: LeaderboardEntry = {
+      id: userId,
+      playerName: cleanName,
+      titles: mergedTitles,
+      bestOverallRating: mergedBestOvr,
+      bestStreak: mergedBestStreak,
+      runsPlayed: mergedRuns,
+      score: computedScore,
+      isCurrentUser: true,
+      updatedAt: new Date().toISOString(),
+    };
+
+    notifyLeaderboardUpdated();
+    return synced;
+  } catch (err) {
+    console.error('Erro ao sincronizar placar no Firebase:', err);
     return null;
   }
-
-  const mapped = mapDbRow(data as LeaderboardDbRow, userId);
-  notifyLeaderboardUpdated();
-  return mapped;
 }

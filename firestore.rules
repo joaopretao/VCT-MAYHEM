@@ -1,0 +1,141 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: leaderboard
+// Document ID: {userId} (matches Firebase Auth UID: request.auth.uid)
+// Public Visibility: Publicly readable (contains NO PII; only public game nickname and gameplay stats)
+// Fields:
+//   - playerName: string (required, length 1..20, non-blank) - Public display nickname on leaderboard
+//   - titles: int (required, 0..10000, non-decreasing on update) - Total tournament titles won
+//   - bestOverallRating: int (required, 0..100, non-decreasing on update) - Highest lineup OVR achieved
+//   - bestStreak: int (required, 0..10000, non-decreasing on update) - Longest win streak achieved
+//   - runsPlayed: int (required, 0..100000, non-decreasing on update) - Total runs completed
+//   - score: int (required, must equal titles * 100 + bestOverallRating * 2 + bestStreak * 25) - Computed ranking score
+//   - updatedAt: timestamp (required, must equal request.time via serverTimestamp()) - Last sync timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if authenticated user owns the resource matching {userId}
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify optional uid field (if ever present) matches authenticated user on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure optional uid field (if ever present) is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate all required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate the incoming document contains no extraneous fields beyond the allowlist
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and character length bounds
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate integer type and inclusive numeric range bounds
+    function isIntInRange(value, minVal, maxVal) {
+      return value is int && value >= minVal && value <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidLeaderboardEntry(data) {
+      let allowedFields = [
+        'playerName',
+        'titles',
+        'bestOverallRating',
+        'bestStreak',
+        'runsPlayed',
+        'score',
+        'updatedAt'
+      ];
+
+      return hasRequiredFields(allowedFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
+        validStringLength('playerName', 1, 20) &&
+        data.playerName.trim().size() >= 1 &&
+        isIntInRange(data.titles, 0, 10000) &&
+        isIntInRange(data.bestOverallRating, 0, 100) &&
+        isIntInRange(data.bestStreak, 0, 10000) &&
+        isIntInRange(data.runsPlayed, 0, 100000) &&
+        data.score is int &&
+        data.score == (data.titles * 100 + data.bestOverallRating * 2 + data.bestStreak * 25) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // Prevent decreasing historical high-water mark records while allowing nick-only updates (==)
+    function isNonDecreasingStats(newData, existingData) {
+      return newData.titles >= existingData.titles &&
+        newData.bestOverallRating >= existingData.bestOverallRating &&
+        newData.bestStreak >= existingData.bestStreak &&
+        newData.runsPlayed >= existingData.runsPlayed;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /leaderboard/{userId} {
+      // Public leaderboard: login is optional and all visitors view the top 25 ranking on the home screen.
+      // Safe for public read because documents contain zero PII.
+      allow read: if true;
+
+      // Only the authenticated owner may create their leaderboard document with strictly validated data.
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidLeaderboardEntry(request.resource.data);
+
+      // Only the authenticated owner may update their leaderboard document; schema, math, timestamp,
+      // and non-decreasing stat invariants must all hold.
+      allow update: if isOwner(userId) &&
+        uidNotModified() &&
+        isValidLeaderboardEntry(request.resource.data) &&
+        isNonDecreasingStats(request.resource.data, resource.data);
+
+      // Allow the authenticated owner to delete their own leaderboard entry.
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all other collections and documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

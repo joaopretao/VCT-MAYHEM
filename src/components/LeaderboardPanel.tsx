@@ -22,10 +22,10 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({ records: _re
 
   const loadEntries = useCallback(async () => {
     setLoading(true);
-    const data = await fetchOnlineLeaderboard(user?.id, 25);
+    const data = await fetchOnlineLeaderboard(user?.uid, 25);
     setEntries(data);
     setLoading(false);
-  }, [user?.id]);
+  }, [user?.uid]);
 
   useEffect(() => {
     loadEntries();

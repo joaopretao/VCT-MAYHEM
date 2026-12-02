@@ -1,7 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  updateProfile,
+  User,
+} from 'firebase/auth';
 import { PlayerRecords } from '../types';
-import { supabase } from '../utils/supabaseClient';
+import { firebaseAuth, googleAuthProvider, isFirebaseConfigured } from '../utils/firebaseClient';
 import {
   getPlayerNick,
   notifyLeaderboardUpdated,
@@ -21,6 +29,7 @@ interface AuthContextValue {
   isAuthModalOpen: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
+  signInWithGoogle: () => Promise<{ error?: string }>;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (email: string, password: string, nick: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
@@ -29,10 +38,23 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const WEAK_PASSWORDS = new Set([
+  '123456',
+  '1234567',
+  '12345678',
+  '123456789',
+  '123123',
+  'password',
+  'qwerty',
+  'senha123',
+  'abc123',
+  '111111',
+  '000000',
+]);
+
 function resolveUserNick(user: User | null): string {
-  const metaName = user?.user_metadata?.player_name;
-  if (typeof metaName === 'string' && metaName.trim().length > 0) {
-    return metaName.trim().slice(0, 20);
+  if (user?.displayName && user.displayName.trim().length > 0) {
+    return user.displayName.trim().slice(0, 20);
   }
   const stored = getPlayerNick();
   if (stored && stored !== 'Jogador') return stored;
@@ -42,9 +64,31 @@ function resolveUserNick(user: User | null): string {
   return 'Jogador';
 }
 
+function formatFirebaseAuthError(err: unknown): string {
+  const code = (err as { code?: string })?.code || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'E-mail ou senha incorretos.';
+    case 'auth/email-already-in-use':
+      return 'Este e-mail já possui conta cadastrada.';
+    case 'auth/weak-password':
+      return 'Escolha uma senha mais forte (mínimo 8 caracteres com letras e números).';
+    case 'auth/popup-closed-by-user':
+      return 'Login com Google cancelado.';
+    case 'auth/unauthorized-domain':
+      return 'Domínio ainda não autorizado no Firebase Console (Authentication → Settings → Authorized domains).';
+    default:
+      return (err as { message?: string })?.message || 'Erro ao autenticar com o Firebase.';
+  }
+}
+
 interface AuthProviderProps {
   records: PlayerRecords;
-  onMergeCloudRecords?: (cloudStats: Pick<PlayerRecords, 'titles' | 'bestOverallRating' | 'bestStreak' | 'runsPlayed'>) => void;
+  onMergeCloudRecords?: (
+    cloudStats: Pick<PlayerRecords, 'titles' | 'bestOverallRating' | 'bestStreak' | 'runsPlayed'>
+  ) => void;
   children: React.ReactNode;
 }
 
@@ -55,48 +99,35 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
 }) => {
   const [user, setUser] = useState<User | null>(null);
   const [playerName, setPlayerName] = useState<string>(() => getPlayerNick());
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const currentUser = data.session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        const resolved = resolveUserNick(currentUser);
-        setPlayerName(resolved);
-        setPlayerNick(resolved);
-      }
+    if (!firebaseAuth) {
       setLoading(false);
-    });
+      return;
+    }
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      const nextUser = session?.user ?? null;
+    const unsubscribe = onAuthStateChanged(firebaseAuth, nextUser => {
       setUser(nextUser);
       if (nextUser) {
         const resolved = resolveUserNick(nextUser);
         setPlayerName(resolved);
         setPlayerNick(resolved);
       }
+      setLoading(false);
       notifyLeaderboardUpdated();
     });
 
-    return () => {
-      mounted = false;
-      listener.subscription.unsubscribe();
-    };
+    return () => unsubscribe();
   }, []);
 
-  // Sync player records automatically whenever logged in or records change
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
 
     syncOnlineLeaderboardEntry({
-      userId: user.id,
+      userId: user.uid,
       playerName: resolveUserNick(user),
       records,
     }).then(synced => {
@@ -128,64 +159,76 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     onMergeCloudRecords,
   ]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (error) {
-      return {
-        error:
-          error.message === 'Invalid login credentials'
-            ? 'E-mail ou senha incorretos.'
-            : error.message === 'Email not confirmed'
-              ? 'Confirme seu e-mail pelo link enviado antes de entrar.'
-              : error.message,
-      };
+  const signInWithGoogle = useCallback(async () => {
+    if (!firebaseAuth) {
+      return { error: 'Firebase ainda não configurado.' };
     }
-    return {};
+    try {
+      const cred = await signInWithPopup(firebaseAuth, googleAuthProvider);
+      const cleanNick = setPlayerNick(resolveUserNick(cred.user));
+      setPlayerName(cleanNick);
+      await syncOnlineLeaderboardEntry({
+        userId: cred.user.uid,
+        playerName: cleanNick,
+        records,
+      });
+      return {};
+    } catch (err) {
+      return { error: formatFirebaseAuthError(err) };
+    }
+  }, [records]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    if (!firebaseAuth) {
+      return { error: 'Firebase ainda não configurado.' };
+    }
+    try {
+      await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      return {};
+    } catch (err) {
+      return { error: formatFirebaseAuthError(err) };
+    }
   }, []);
 
   const signUp = useCallback(
     async (email: string, password: string, nick: string): Promise<SignUpResult> => {
-      const cleanNick = setPlayerNick(nick);
-      setPlayerName(cleanNick);
+      if (!firebaseAuth) {
+        return { needsEmailConfirmation: false, error: 'Firebase ainda não configurado.' };
+      }
 
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: { player_name: cleanNick },
-          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
-        },
-      });
-
-      if (error) {
+      if (password.length < 8 || WEAK_PASSWORDS.has(password.toLowerCase())) {
         return {
           needsEmailConfirmation: false,
           error:
-            error.message.includes('already registered')
-              ? 'Este e-mail já possui conta cadastrada.'
-              : error.message,
+            'Use uma senha segura com pelo menos 8 caracteres (ou entre com o Google em 1 clique sem senha).',
         };
       }
 
-      if (data.user && data.session) {
+      const cleanNick = setPlayerNick(nick);
+      setPlayerName(cleanNick);
+
+      try {
+        const cred = await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
+        await updateProfile(cred.user, { displayName: cleanNick });
         await syncOnlineLeaderboardEntry({
-          userId: data.user.id,
+          userId: cred.user.uid,
           playerName: cleanNick,
           records,
         });
         return { needsEmailConfirmation: false };
+      } catch (err) {
+        return {
+          needsEmailConfirmation: false,
+          error: formatFirebaseAuthError(err),
+        };
       }
-
-      return { needsEmailConfirmation: true };
     },
     [records]
   );
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    if (!firebaseAuth) return;
+    await firebaseSignOut(firebaseAuth);
     notifyLeaderboardUpdated();
   }, []);
 
@@ -196,19 +239,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
 
       if (!user) return {};
 
-      const { error } = await supabase.auth.updateUser({
-        data: { player_name: clean },
-      });
-      if (error) {
-        return { error: error.message };
+      try {
+        await updateProfile(user, { displayName: clean });
+        await syncOnlineLeaderboardEntry({
+          userId: user.uid,
+          playerName: clean,
+          records,
+        });
+        return {};
+      } catch (err) {
+        return { error: formatFirebaseAuthError(err) };
       }
-
-      await syncOnlineLeaderboardEntry({
-        userId: user.id,
-        playerName: clean,
-        records,
-      });
-      return {};
     },
     [user, records]
   );
@@ -222,6 +263,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         isAuthModalOpen,
         openAuthModal: () => setIsAuthModalOpen(true),
         closeAuthModal: () => setIsAuthModalOpen(false),
+        signInWithGoogle,
         signIn,
         signUp,
         signOut,
