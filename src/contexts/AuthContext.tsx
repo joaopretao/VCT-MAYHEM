@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -20,6 +21,7 @@ import {
   setPlayerNick,
   syncOnlineLeaderboardEntry,
 } from '../utils/leaderboard';
+import { deleteOwnSupportTickets } from '../utils/admin';
 import { containsOffensiveText, stripUnsafeChars } from '../utils/moderation';
 
 interface SignUpResult {
@@ -357,9 +359,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     }
     const targetUser = firebaseAuth.currentUser;
     try {
-      // Order required by LGPD reliability rule: delete database data FIRST, then Auth user
-      await deleteOwnLeaderboardEntry(targetUser.uid);
-      await deleteUser(targetUser);
+      // Order required by LGPD reliability rule: delete all user database data FIRST, then Auth user
+      await Promise.all([
+        deleteOwnLeaderboardEntry(targetUser.uid),
+        deleteOwnSupportTickets(targetUser.uid),
+      ]);
+      try {
+        await deleteUser(targetUser);
+      } catch (deleteErr) {
+        const code = (deleteErr as { code?: string })?.code;
+        const usesGoogle = targetUser.providerData.some(p => p.providerId === 'google.com');
+        if (code === 'auth/requires-recent-login' && usesGoogle) {
+          await reauthenticateWithPopup(targetUser, googleAuthProvider);
+          await deleteUser(targetUser);
+        } else {
+          throw deleteErr;
+        }
+      }
       notifyLeaderboardUpdated();
       return {};
     } catch (err) {

@@ -20,16 +20,16 @@ rules_version = '2';
 //      - runsPlayed: int (required, 0..100000, initial <= 3, owner step +0..+1) - Total runs completed
 //      - score: int (required, must equal titles * 100 + bestOverallRating * 2 + bestStreak * 25) - Ranking score
 //      - updatedAt: timestamp (required, must equal request.time via serverTimestamp(); 45s owner cooldown on stat gain)
-//      - teamName: string (optional, length 1..30) - Player's draft team display name
+//      - teamName: string (optional, length 1..30, non-blank) - Player's draft team display name
 //      - teamEmblemId: string (optional, enum: 'shield'|'flame'|'crown'|'sword'|'phoenix'|'bolt') - Custom crest ID
-//      - teamColor: string (optional, length 4..16) - Team accent color string
-//      - teamLogoKey: string (optional, length 0..60) - Official VCT team logo key, or "" when using custom emblem
+//      - teamColor: string (optional, hex color ^#[0-9a-fA-F]{6}$) - Team accent color string
+//      - teamLogoKey: string (optional, regex ^[a-zA-Z0-9_.-]{0,60}$) - Official VCT team logo key, or "" when using custom emblem
 //
 // 2. Collection: denuncias
 //    Document ID: {reportId} (auto-generated ID)
 //    Visibility: Admin-only read/update/delete; authenticated + email-verified users may create reports
 //    Fields:
-//      - targetUserId: string (required, immutable, length 1..128) - Reported leaderboard user UID
+//      - targetUserId: string (required, immutable, regex ^[a-zA-Z0-9_-]{1,128}$, != request.auth.uid) - Reported leaderboard user UID
 //      - targetPlayerName: string (required, immutable, length 1..20) - Snapshot of reported playerName
 //      - targetTeamName: string (required, immutable, length 0..30) - Snapshot of reported teamName
 //      - reason: string (required, immutable, enum: 'nick_ofensivo'|'time_ofensivo'|'trapaca'|'outro') - Report category
@@ -194,9 +194,10 @@ service cloud.firestore {
         data.updatedAt is timestamp &&
         data.updatedAt == request.time &&
         isValidOptionalString('teamName', 1, 30) &&
+        (!('teamName' in data) || data.teamName.trim().size() >= 1) &&
         (!('teamEmblemId' in data) || (data.teamEmblemId is string && data.teamEmblemId in allowedEmblems)) &&
-        isValidOptionalString('teamColor', 4, 16) &&
-        isValidOptionalString('teamLogoKey', 0, 60);
+        (!('teamColor' in data) || (data.teamColor is string && data.teamColor.matches('^#[0-9a-fA-F]{6}$'))) &&
+        (!('teamLogoKey' in data) || (data.teamLogoKey is string && data.teamLogoKey.matches('^[a-zA-Z0-9_.-]{0,60}$')));
     }
 
     // Anti-cheat initial ceiling on document creation (prevents F12 console injection of huge starting stats)
@@ -257,6 +258,8 @@ service cloud.firestore {
       return hasRequiredFields(createFields) &&
         hasOnlyAllowedFields(createFields) &&
         validStringLength('targetUserId', 1, 128) &&
+        data.targetUserId.matches('^[a-zA-Z0-9_-]{1,128}$') &&
+        data.targetUserId != request.auth.uid &&
         validStringLength('targetPlayerName', 1, 20) &&
         validStringLength('targetTeamName', 0, 30) &&
         data.reason is string &&

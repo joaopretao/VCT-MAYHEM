@@ -124,12 +124,14 @@ function mapFirestoreDoc(
         : undefined,
     teamEmblemId: raw.teamEmblemId ? sanitizeEmblem(raw.teamEmblemId) : undefined,
     teamColor:
-      typeof raw.teamColor === 'string' && raw.teamColor.length >= 4
-        ? raw.teamColor.slice(0, 16)
+      typeof raw.teamColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.teamColor)
+        ? raw.teamColor
         : undefined,
     teamLogoKey:
-      typeof raw.teamLogoKey === 'string' && raw.teamLogoKey.trim()
-        ? raw.teamLogoKey.slice(0, 60)
+      typeof raw.teamLogoKey === 'string' &&
+      raw.teamLogoKey.trim() &&
+      /^[a-zA-Z0-9_.-]{1,60}$/.test(raw.teamLogoKey)
+        ? raw.teamLogoKey
         : undefined,
     isCurrentUser: Boolean(currentUserId && docId === currentUserId),
     updatedAt:
@@ -257,15 +259,17 @@ export async function syncOnlineLeaderboardEntry(params: {
         ? teamIdentity?.emblemId
         : existing?.teamEmblemId || teamIdentity?.emblemId
     );
-    const resolvedColor = (
+    const rawColor = (
       (!isLocalDefaultTeam ? teamIdentity?.color : existing?.teamColor || teamIdentity?.color) ||
       '#ff4655'
     ).slice(0, 16);
-    const resolvedLogoKey = (
+    const resolvedColor = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#ff4655';
+    const rawLogoKey = (
       !isLocalDefaultTeam
         ? teamIdentity?.logoTeamKey || ''
         : existing?.teamLogoKey || teamIdentity?.logoTeamKey || ''
     ).slice(0, 60);
+    const resolvedLogoKey = /^[a-zA-Z0-9_.-]{0,60}$/.test(rawLogoKey) ? rawLogoKey : '';
 
     // Skip write if cloud document is already 100% identical (saves quota & preserves cooldown)
     if (

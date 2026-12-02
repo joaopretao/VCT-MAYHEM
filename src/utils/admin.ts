@@ -334,6 +334,13 @@ export async function adminUpdateSupportStatus(
   });
 }
 
+export async function deleteOwnSupportTickets(uid: string): Promise<void> {
+  if (!firestoreDb) return;
+  const q = query(collection(firestoreDb, 'suporte'), where('uid', '==', uid), limit(50));
+  const snap = await getDocs(q);
+  await Promise.all(snap.docs.map(d => deleteDoc(doc(firestoreDb!, 'suporte', d.id))));
+}
+
 export async function adminDeleteSupportTicket(
   adminUser: User,
   ticketId: string,

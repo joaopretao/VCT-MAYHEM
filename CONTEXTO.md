@@ -12,6 +12,7 @@
 ## ⭐ ONDE PARAMOS: 02/12/2026 (quem: Giba + IA)
 
 **Feito hoje:**
+- Auditoria e endurecimento de segurança: adicionada `Content-Security-Policy` + HSTS e `Cache-Control: no-store` em `vercel.json` e `api/admin/users.ts`; regex estrita de `teamColor`, `teamLogoKey` e `targetUserId` em `firestore.rules` e `leaderboard.ts`; exclusão LGPD completa incluindo chamados de `/suporte` e reautenticação Google automática em `AuthContext.tsx`.
 - Removida a duplicação do aviso da Riot no rodapé (mantido apenas o texto oficial em inglês no rodapé + versão completa EN/PT dentro do `LegalModal`).
 - Criado sistema de **Suporte & Bugs** (`src/components/SupportModal.tsx`) acessível pelo botão **`Suporte & Bugs`** no rodapé: usuários logados e verificados podem enviar relatos de bugs e sugestões diretamente para a coleção `/suporte` no Firestore.
 - Adicionada a aba **`Suporte`** no Painel de Admin (`src/components/AdminPanel.tsx`) com filtro (Abertos/Todos), leitura de mensagens, resolução/arquivamento e exclusão auditada em `registroAdmin`.

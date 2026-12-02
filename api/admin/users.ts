@@ -34,6 +34,7 @@ function maskEmail(email?: string): string {
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.end(JSON.stringify(body));
 }
 
@@ -83,7 +84,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  if (req.method === 'GET') {
+  try {
+    if (req.method === 'GET') {
     const url = new URL(req.url || '/', 'http://localhost');
     const pageToken = url.searchParams.get('pageToken') || undefined;
     const search = (url.searchParams.get('search') || '').trim().toLowerCase();
@@ -119,8 +121,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const action = typeof body.action === 'string' ? body.action : '';
     const targetUid = typeof body.targetUid === 'string' ? body.targetUid.trim() : '';
 
-    if (!targetUid) {
-      sendJson(res, 400, { error: 'BAD_REQUEST', message: 'targetUid obrigatório.' });
+    if (!targetUid || !/^[a-zA-Z0-9_-]{1,128}$/.test(targetUid)) {
+      sendJson(res, 400, { error: 'BAD_REQUEST', message: 'targetUid inválido.' });
       return;
     }
 
@@ -167,5 +169,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
+    sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
+  } catch (err) {
+    console.error('Admin API error:', err);
+    sendJson(res, 500, { error: 'INTERNAL_ERROR', message: 'Erro interno no servidor administrativo.' });
+  }
 }
