@@ -888,6 +888,8 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
     <div className="flex flex-col gap-2.5 md:gap-4 pb-4">
       <Confetti fire={isChampionshipWon} accentColor={teamIdentity.color} />
 
+      {!isChampionshipWon && !isEliminated && (
+      <>
       {/* TOP FULL-WIDTH SCOREBOARD (Shown during Live Series; Pre-Series uses unified Broadcast Header) */}
       {!isPreSeriesPrep && (
       <Card padding="none" className="p-2.5 md:p-4 w-full">
@@ -1629,15 +1631,17 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
         </div>
       </div>
       )}
+      </>
+      )}
 
       {/* Grand Final Championship Victory Screen */}
       {isChampionshipWon && (
-        <div className="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
+        <div className="flex-1 flex items-center justify-center py-2 sm:py-6 px-1 sm:px-4 animate-in fade-in duration-150">
           <Card
             variant="modal"
             padding="lg"
             cutCorner
-            className="w-full max-w-2xl text-center text-white my-auto animate-popIn relative overflow-hidden"
+            className="w-full max-w-2xl text-center text-white animate-popIn relative overflow-hidden"
             style={{
               borderColor: frameId !== 'default' ? frameMeta.borderColor : 'rgba(226, 183, 20, 0.55)',
               boxShadow: frameId !== 'default' ? frameMeta.glowShadow : '0 24px 80px -15px rgba(226, 183, 20, 0.25)',
@@ -1935,8 +1939,8 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
 
       {/* Tournament Elimination Screen */}
       {isEliminated && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
-          <Card variant="modal" padding="lg" cutCorner className="border-rose-500/40 w-full max-w-lg text-center text-white my-auto animate-popIn relative overflow-hidden">
+        <div className="flex-1 flex items-center justify-center py-2 sm:py-6 px-1 sm:px-4 animate-in fade-in duration-150">
+          <Card variant="modal" padding="lg" cutCorner className="border-rose-500/40 w-full max-w-lg text-center text-white animate-popIn relative overflow-hidden">
             <div className="absolute inset-x-0 top-0 h-1 bg-[#ff4655]" aria-hidden />
 
             <h2 className="text-6xl font-display font-bold text-[#ff4655] tracking-wider uppercase leading-none mt-1">
