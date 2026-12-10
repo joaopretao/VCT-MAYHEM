@@ -987,7 +987,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="relative z-10 w-full px-4 py-3 border-t border-white/[0.06] bg-[#0b0e14]/70 text-center space-y-1.5">
+      <footer className="relative z-0 w-full px-4 py-3 border-t border-white/[0.06] bg-[#0b0e14]/70 text-center space-y-1.5">
         <p className="max-w-4xl mx-auto font-mono-vct text-[10px] sm:text-[11px] leading-relaxed text-slate-400">
           {RIOT_JIBBER_JABBER_EN}
         </p>
