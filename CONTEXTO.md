@@ -9,7 +9,17 @@
 
 ---
 
-## ⭐ ONDE PARAMOS: 17/12/2026 (quem: Giba + IA)
+## ⭐ ONDE PARAMOS: 18/12/2026 (quem: Giba + IA)
+
+**Feito hoje:**
+- **Refinamento visual completo, centralização facial (YuNet ONNX) e padronização por elenco das 395 cartas no Modo Mayhem:**
+  - **Centralização facial e eliminação de cortes errados:** Integrado detector facial YuNet ONNX (`640×640`) ao pipeline `scripts/baixar-fotos-epocas.mjs` para centralizar rosto + camisa do time em `256×256`, eliminando fotos cortadas na borda (como `crashies` 2025 Fnatic, `skuba`, `trent`, `johnqt`, `erv`), fotos com cabeça cortada pelo troféu (`Leo` 2023 Fnatic, `nAts` 2025 Team Liquid), silhuetas sem rosto (`brawk` VLR) e photobombs em primeiro plano (`aspas` 2022 LOUD).
+  - **Prioridade para os 5 elencos Campeões Mundiais no ano do título:** Priorizadas fotos do título/taça do Champions nos 5 elencos campeões (`LOUD 2022`, `Evil Geniuses 2023`, `EDward Gaming 2024` 5/5 com a taça, `NRG 2025` com `Ethan` e `brawk` segurando a taça + palco da final, e `LOUD 2026` incluindo o MVP `erde` erguendo a taça do Champions).
+  - **Padronização 100% uniforme por time (zero mistura de modelos entre colegas):** Todos os **79 elencos (395/395 cartas)** agora usam o **mesmo modelo visual nos 5 integrantes** — **12 elencos** com `5/5` fotos oficiais de apresentação (`STUDIO_PNG` verificadas por timestamp mensal de vínculo no VLR.gg, como `2026 100 Thieves`, `2026 Team Vitality`, `2026 T1`, `2026 Paper Rex`, `2026 Nongshim RedForce`, `2026 Global Esports`, `2025 EDward Gaming`, `2024 Trace Esports`, `2024 KRÜ Esports`, `2024 FUT Esports` e `2022 DRX`) e **67 elencos** com `5/5` fotos `STAGE_WEBP` (convertendo eventuais recortes isolados com backdrop escuro VCT Arena para nunca misturar recorte transparente com foto de palco no mesmo time).
+
+---
+
+## ⭐ SESSÃO ANTERIOR: 17/12/2026 (quem: Giba + IA)
 
 **Feito hoje:**
 - Implementadas **fotos históricas por Ano + Time** no modo **Mayhem**:
