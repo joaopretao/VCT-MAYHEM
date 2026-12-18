@@ -185,7 +185,12 @@ export const IntermissionShop: React.FC<IntermissionShopProps> = ({
                 />
 
                 <div className="relative z-10 flex items-center gap-3 min-w-0">
-                  <PlayerAvatar player={player} size="md" teamColor={traitTheme?.accent || roleColor} />
+                  <PlayerAvatar
+                    player={player}
+                    size="md"
+                    teamColor={traitTheme?.accent || roleColor}
+                    useEraPhoto
+                  />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-display text-xl leading-none uppercase tracking-wide text-white truncate">

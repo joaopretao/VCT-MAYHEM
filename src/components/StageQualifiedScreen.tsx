@@ -127,7 +127,7 @@ export const StageQualifiedScreen: React.FC<StageQualifiedScreenProps> = ({
                 ? traitTheme.accent
                 : roleColor;
               const agentBg = p.signatureAgent ? AGENT_FULL_PORTRAITS[p.signatureAgent] : null;
-              const photoUrl = getPlayerPhotoUrl(p.ign);
+              const photoUrl = getPlayerPhotoUrl(p.ign, { year: p.year, team: p.team });
               const errKey = `${role}-${p.id}`;
               const isCutoutPng = Boolean(photoUrl && photoUrl.toLowerCase().endsWith('.png'));
 
@@ -278,7 +278,12 @@ export const StageQualifiedScreen: React.FC<StageQualifiedScreenProps> = ({
             />
 
             <div className="relative z-10 flex items-center gap-3 min-w-0">
-              <PlayerAvatar player={seriesMvp.player} size="lg" teamColor={teamIdentity.color} />
+              <PlayerAvatar
+                player={seriesMvp.player}
+                size="lg"
+                teamColor={teamIdentity.color}
+                useEraPhoto
+              />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="inline-flex items-center gap-1 text-xs font-mono-vct font-bold uppercase tracking-wider text-[#e2b714]">

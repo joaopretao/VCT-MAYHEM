@@ -9,7 +9,17 @@
 
 ---
 
-## ⭐ ONDE PARAMOS: 02/12/2026 (quem: Giba + IA)
+## ⭐ ONDE PARAMOS: 17/12/2026 (quem: Giba + IA)
+
+**Feito hoje:**
+- Implementadas **fotos históricas por Ano + Time** no modo **Mayhem**:
+  - Criado `scripts/baixar-fotos-epocas.mjs` consultando metadados estruturados `{{FileInfo}}` do Liquipedia Commons (`game=valorant`, filtro anti-foto em grupo/elenco, verificação de camisa/organização e ano do torneio) com recorte inteligente via `sharp` (`256×256` em `public/players/era/`, preservando `.png` para recortes transparentes de estúdio).
+  - Gerado `src/data/playerEraPhotos.ts` cobrindo **377 das 395 cartas** com **306 retratos históricos únicos** (ex.: `aspas` LOUD 2022, LOUD 2023, Leviatán 2024 e MIBR 2025; `Sacy` LOUD 2022 e Sentinels 2024; `Derke` e `Chronicle` Fnatic → Vitality; `stax` DRX → T1; `Demon1`, `Ethan`, `jawgemo`, `C0M`, `ardiis`, `SUYGETSU`, etc.), com fallback para o mesmo time e, em último caso, para a foto padrão.
+  - Atualizado `getPlayerPhotoUrl(ign, { year, team })` em `src/data/playerPhotos.ts` e `useEraPhoto` em `PlayerAvatar.tsx`, ativado **exclusivamente no modo Mayhem** (`ValorantDraftBoard`, `LineupBar`, `PlayerModal`, `TacticalPrepCard`, `StageQualifiedScreen`, `IntermissionShop`, `OpponentBansModal`, `TournamentSimulation` e `shareCard`), mantendo Grid Diário, Trivia e Sala de Troféus inalterados até aprovação do Giba.
+
+---
+
+## ⭐ SESSÃO ANTERIOR: 02/12/2026 (quem: Giba + IA)
 
 **Feito hoje:**
 - Auditoria e endurecimento de segurança: adicionada `Content-Security-Policy` + HSTS e `Cache-Control: no-store` em `vercel.json` e `api/admin/users.ts`; regex estrita de `teamColor`, `teamLogoKey` e `targetUserId` em `firestore.rules` e `leaderboard.ts`; exclusão LGPD completa incluindo chamados de `/suporte` e reautenticação Google automática em `AuthContext.tsx`.

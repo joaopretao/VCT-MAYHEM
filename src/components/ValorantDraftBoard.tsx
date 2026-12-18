@@ -282,7 +282,10 @@ export const ValorantDraftBoard: React.FC<ValorantDraftBoardProps> = ({
                       const agentPortrait = player.signatureAgent
                         ? AGENT_FULL_PORTRAITS[player.signatureAgent]
                         : null;
-                      const photoUrl = getPlayerPhotoUrl(player.ign);
+                      const photoUrl = getPlayerPhotoUrl(player.ign, {
+                        year: player.year,
+                        team: player.team,
+                      });
                       const photoFailed = Boolean(photoErrors[player.id]);
                       const agentIcon = player.signatureAgent
                         ? AGENT_ICONS[player.signatureAgent]

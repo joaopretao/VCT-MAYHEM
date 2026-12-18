@@ -78,7 +78,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     }
   }
 
-  const photoUrl = getPlayerPhotoUrl(player.ign);
+  const photoUrl = getPlayerPhotoUrl(player.ign, {
+    year: player.year,
+    team: player.team,
+  });
   const agentPortrait = player.signatureAgent
     ? AGENT_FULL_PORTRAITS[player.signatureAgent]
     : null;

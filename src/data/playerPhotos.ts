@@ -1,4 +1,6 @@
 // Gerado automaticamente — fotos reais em public/players/
+import { PLAYER_ERA_PHOTOS, PLAYER_TEAM_PHOTOS } from './playerEraPhotos';
+
 export const PLAYER_PHOTOS: Record<string, string> = {
   "2ge": "/players/2ge.jpg",
   "7ssk7": "/players/7ssk7.png",
@@ -478,10 +480,42 @@ export const PLAYER_PHOTOS: Record<string, string> = {
   "zyppan": "/players/zyppan.jpg",
 };
 
-export function getPlayerPhotoUrl(ign?: string): string | null {
+function canonicalTeamKey(team: string): string {
+  const n = team
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  if (n === 'nrg esports') return 'nrg';
+  if (n === 'gen g') return 'gen.g';
+  return n;
+}
+
+export interface PlayerPhotoEraContext {
+  year?: number;
+  team?: string;
+}
+
+export function getPlayerPhotoUrl(ign?: string, era?: PlayerPhotoEraContext): string | null {
   if (!ign) return null;
   const key = ign.trim().toLowerCase();
-  if (PLAYER_PHOTOS[key]) return PLAYER_PHOTOS[key];
   const normalized = key.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  if (era && era.team) {
+    const teamKey = canonicalTeamKey(era.team);
+    if (era.year) {
+      const exactHit =
+        PLAYER_ERA_PHOTOS[`${key}|${era.year}|${teamKey}`] ||
+        PLAYER_ERA_PHOTOS[`${normalized}|${era.year}|${teamKey}`];
+      if (exactHit) return exactHit;
+    }
+    const sameTeamHit =
+      PLAYER_TEAM_PHOTOS[`${key}|${teamKey}`] ||
+      PLAYER_TEAM_PHOTOS[`${normalized}|${teamKey}`];
+    if (sameTeamHit) return sameTeamHit;
+  }
+
+  if (PLAYER_PHOTOS[key]) return PLAYER_PHOTOS[key];
   return PLAYER_PHOTOS[normalized] || null;
 }

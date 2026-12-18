@@ -166,7 +166,7 @@ export async function generateShareResultPngDataUrl(params: ShareCardParams): Pr
     loadImageSafe(userTeamLogoUrl),
     ...ROLE_ORDER.map(role => {
       const p = params.lineup[role];
-      return loadImageSafe(p ? getPlayerPhotoUrl(p.ign) : null);
+      return loadImageSafe(p ? getPlayerPhotoUrl(p.ign, { year: p.year, team: p.team }) : null);
     }),
   ]);
 

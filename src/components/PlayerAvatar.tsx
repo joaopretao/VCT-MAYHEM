@@ -11,6 +11,7 @@ interface PlayerAvatarProps {
   size?: PlayerAvatarSize;
   showAgentBadge?: boolean;
   teamColor?: string;
+  useEraPhoto?: boolean;
 }
 
 export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
@@ -18,13 +19,16 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   size = 'md',
   showAgentBadge = false,
   teamColor,
+  useEraPhoto = false,
 }) => {
   const [photoError, setPhotoError] = useState(false);
   const [agentError, setAgentError] = useState(false);
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
-  const playerPhotoUrl = getPlayerPhotoUrl(player.ign);
+  const playerPhotoUrl = useEraPhoto
+    ? getPlayerPhotoUrl(player.ign, { year: player.year, team: player.team })
+    : getPlayerPhotoUrl(player.ign);
   const agentIconUrl = player.signatureAgent ? AGENT_ICONS[player.signatureAgent] : null;
   const resolvedTeamColor = teamColor || getTeamLogoData(player.team)?.primaryColor || '#334155';
 

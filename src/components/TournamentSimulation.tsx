@@ -1264,6 +1264,7 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                               player={p}
                               size="sm"
                               teamColor={traitTheme ? traitTheme.accent : teamIdentity.color}
+                              useEraPhoto
                             />
                           </div>
                         ) : (
@@ -1743,7 +1744,12 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                       />
                     )}
                     <div className="relative z-10">
-                      <PlayerAvatar player={p} size="md" teamColor={teamIdentity.color} />
+                      <PlayerAvatar
+                        player={p}
+                        size="md"
+                        teamColor={teamIdentity.color}
+                        useEraPhoto
+                      />
                     </div>
                     <span className="relative z-10 font-display text-base leading-none text-white uppercase tracking-wide truncate max-w-full">
                       {p.ign}
@@ -1793,6 +1799,7 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
                       player={tournamentMvp.player}
                       size="lg"
                       teamColor={teamIdentity.color}
+                      useEraPhoto
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -1973,7 +1980,7 @@ export const TournamentSimulation: React.FC<TournamentSimulationProps> = ({
             {tournamentMvp && (
               <div className="rounded-[3px] bg-[#090c11] border border-white/10 p-3.5 mb-4 text-left flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2.5">
-                  <PlayerAvatar player={tournamentMvp.player} size="sm" />
+                  <PlayerAvatar player={tournamentMvp.player} size="sm" useEraPhoto />
                   <div>
                     <span className="text-xs font-mono-vct text-slate-300 block">Destaque da line</span>
                     <strong className="text-sm text-white">{tournamentMvp.player.ign}</strong>

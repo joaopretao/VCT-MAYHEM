@@ -448,7 +448,12 @@ export const LineupBar: React.FC<LineupBarProps> = ({
           const activeTeamColor = activePlayer
             ? getTeamLogoData(activePlayer.team)?.primaryColor || roleColor
             : roleColor;
-          const realPhotoUrl = activePlayer ? getPlayerPhotoUrl(activePlayer.ign) : null;
+          const realPhotoUrl = activePlayer
+            ? getPlayerPhotoUrl(activePlayer.ign, {
+                year: activePlayer.year,
+                team: activePlayer.team,
+              })
+            : null;
           const fallbackAgentUrl = activePlayer ? getAgentPortraitUrl(activePlayer.signatureAgent) : null;
           const portraitKey = activePlayer ? `${activePlayer.id}-${activePlayer.ign}` : role;
           const portraitUrl =

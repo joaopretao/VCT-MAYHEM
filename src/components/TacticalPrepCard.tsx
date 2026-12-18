@@ -103,7 +103,9 @@ const PlayerSquarePortrait: React.FC<{
   sizeClass?: string;
 }> = ({ player, role, accentColor, side, sizeClass = 'w-[72px] xl:w-[82px]' }) => {
   const [photoError, setPhotoError] = useState(false);
-  const photoUrl = player ? getPlayerPhotoUrl(player.ign) : null;
+  const photoUrl = player
+    ? getPlayerPhotoUrl(player.ign, { year: player.year, team: player.team })
+    : null;
   const agentIcon = player?.signatureAgent ? AGENT_ICONS[player.signatureAgent] : null;
 
   useEffect(() => {

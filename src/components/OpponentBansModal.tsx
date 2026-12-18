@@ -75,7 +75,7 @@ export const OpponentBansModal: React.FC<OpponentBansModalProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5">
-                <PlayerAvatar player={p} size="sm" />
+                <PlayerAvatar player={p} size="sm" useEraPhoto />
                 <div className="min-w-0">
                   <h4 className="font-bold text-sm text-rose-200 truncate">
                     {p.ign}
