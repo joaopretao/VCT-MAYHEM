@@ -9,7 +9,17 @@
 
 ---
 
-## ⭐ ONDE PARAMOS: 18/12/2026 (quem: Giba + IA)
+## ⭐ ONDE PARAMOS: 22/12/2026 (quem: Giba + IA)
+
+**Feito hoje:**
+- **Polimento visual fino de uniformidade entre colegas de equipe nas 395 cartas do Modo Mayhem (revisão por pranchas visuais dos 79 elencos):**
+  - **DRX (2022–2025):** `2023 DRX` unificada em `5/5` modelo oficial de apresentação (`STUDIO_PNG`, igual à `2022 DRX`), eliminando a mistura de 3 poses de estúdio com 2 fotos de palco; `2024 DRX` unificada em `5/5` fotos reais de palco com headset (`BeYN` alinhado a `BuZz, MaKo, Foxy9, Flashback`).
+  - **Fnatic (2022–2025):** `Derke` (2024) padronizado em foto de palco com headset; `Chronicle` (2024 e 2025) e `Leo` (2023) re-enquadrados na mesma escala de busto/ombros e paleta de iluminação da equipe (removendo o troféu verde de 2023 que destoava em 2024/2025).
+  - **OpTic Gaming 2022, NRG (2023/2025/2026), KRÜ (2022/2023), Paper Rex (2023–2025) e demais times:** `Victor` e `yay` atualizados com fotos reais de palco na OpTic 2022; `s0m` com camisa preta da NRG 2023 e `skuba` em foto real de palco na NRG 2025/2026; `Klaus` em fotos reais da KRÜ 2022 e 2023; `Asuna` em foto de palco na 100T 2022; `Nivera` com camisa da Karmine Corp em 2025; `kiNgg` em foto escura de palco na Leviatán 2025; `Paper Rex` 2023 e 2024 convertidas em `5/5` recortes transparentes `STUDIO_PNG` sem fundo branco; removidos fundos brancos/claros isolados (`ardiis` FPX 2022, `XERXIA` 2022, `aspas` LOUD 2023) e reservadas as fotos da taça de 2024 exclusivamente para a `EDward Gaming 2024` campeã.
+
+---
+
+## ⭐ SESSÃO ANTERIOR: 18/12/2026 (quem: Giba + IA)
 
 **Feito hoje:**
 - **Refinamento visual completo, centralização facial (YuNet ONNX) e padronização por elenco das 395 cartas no Modo Mayhem:**
